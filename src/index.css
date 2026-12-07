@@ -156,3 +156,19 @@
     @apply text-brand hover:underline;
     }
 }
+/* The holiday sleigh drives in once when the page opens; without motion it just stands there. */
+@media (prefers-reduced-motion: no-preference) {
+  .sleigh-in {
+    animation: sleigh-in 1.6s cubic-bezier(0.22, 1, 0.36, 1) 0.2s both;
+  }
+}
+@keyframes sleigh-in {
+  from {
+    opacity: 0;
+    transform: translateX(-30%);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}

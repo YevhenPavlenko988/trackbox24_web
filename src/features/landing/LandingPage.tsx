@@ -45,6 +45,7 @@ import { ContactLinks } from './ContactLinks'
 import { hasContacts } from './contacts'
 import { LEGAL_DOCS } from './legal/docs'
 import { DemoRequestForm } from './DemoRequestForm'
+import { Sleigh, useHoliday } from '@/features/theme/holiday'
 
 type Item = { name: string; text: string }
 type Pain = { title: string; text: string }
@@ -179,6 +180,7 @@ function Header() {
 
 function Hero() {
   const { t } = useTranslation('landing')
+  const holiday = useHoliday(false)
   return (
     <section id="top" className="bg-navy text-white">
       <div className={`${wrap} grid items-center gap-12 py-16 lg:grid-cols-[1.1fr_1fr] lg:py-24`}>
@@ -202,6 +204,12 @@ function Hero() {
           </div>
         </div>
       </div>
+      {holiday && (
+        <div className={`${wrap} flex flex-col items-center pt-6 pb-4 lg:pt-2`}>
+          <Sleigh className="w-full max-w-4xl" />
+          <p className="mt-2 text-center text-base text-white/80 sm:text-lg">{t('holiday.greeting')}</p>
+        </div>
+      )}
     </section>
   )
 }

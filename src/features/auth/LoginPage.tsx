@@ -23,6 +23,7 @@ import {
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { LEGAL_DOCS } from "@/features/landing/legal/docs";
+import { Sleigh, useHoliday } from "@/features/theme/holiday";
 import { isApiError, showApiError } from "@/lib/api/problem";
 import { login as loginRequest } from "./api";
 import { getRememberedEmail, setRememberedEmail } from "./rememberedEmail";
@@ -41,6 +42,7 @@ export function LoginPage() {
   const navigate = useNavigate();
   const location = useLocation();
   const [searchParams] = useSearchParams();
+  const holiday = useHoliday(false);
   const [failed, setFailed] = useState(false);
   const [blocked, setBlocked] = useState<string>();
   const [remembered] = useState(getRememberedEmail);
@@ -148,6 +150,7 @@ export function LoginPage() {
           </form>
         </CardContent>
       </Card>
+      {holiday && <Sleigh className="-my-2 w-full max-w-md" />}
       <nav className="flex flex-wrap justify-center gap-x-4 gap-y-1 text-xs text-muted-foreground">
         {LEGAL_DOCS.map((d) => (
           <Link key={d.path} to={d.path} className="hover:text-foreground">
