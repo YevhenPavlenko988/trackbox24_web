@@ -25,6 +25,7 @@ import { useCompanyView } from '@/features/auth/companyView'
 import { useAuth } from '@/features/auth/useAuth'
 import { useCurrentCompany } from '@/features/companies/queries'
 import { RatesChip } from '@/features/currency/RatesChip'
+import { HolidayToggle, Sleigh, useHoliday } from '@/features/theme/holiday'
 import { ThemeToggle } from '@/features/theme/theme'
 
 /** {@code module}: shown only when the company has that paid module on. */
@@ -59,6 +60,7 @@ export function AppShell() {
   const navigate = useNavigate()
   const { pathname } = useLocation()
   const [changingPassword, setChangingPassword] = useState(false)
+  const holiday = useHoliday()
 
   const company = useCurrentCompany(access.hasCompanyAccess)
   const moduleOn = (module: NavItem['module']) =>
@@ -119,6 +121,7 @@ export function AppShell() {
             </SidebarGroupContent>
           </SidebarGroup>
         </SidebarContent>
+        {holiday && <Sleigh small className="mx-auto w-full max-w-56 px-3" />}
         <SidebarFooter className="gap-2 px-4 py-3">
           <div className="min-w-0 text-sm">
             <p className="truncate font-medium text-white">{fullName}</p>
@@ -153,6 +156,7 @@ export function AppShell() {
           {/* the company's rates on every page, «Курси валют» only */}
           <div className="ml-auto flex items-center gap-2">
             {company.data?.currencyEnabled && <RatesChip />}
+            <HolidayToggle />
             <ThemeToggle />
           </div>
         </header>
