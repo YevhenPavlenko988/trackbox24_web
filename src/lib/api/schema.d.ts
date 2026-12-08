@@ -211,6 +211,32 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/push/subscription": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Увімкнути сповіщення в цьому браузері
+         * @description MANAGER або REPRESENTATIVE компанії з модулем «Месенджери». Тіло — `PushSubscription.toJSON()` браузера. Сповіщення
+         *     приходять про нові повідомлення й заявки: відповідальному за розмову, а без нього — усім менеджерам і
+         *     представникам. Той самий браузер, підписаний раніше (й іншим користувачем), переходить до поточного.
+         */
+        put: operations["subscribe"];
+        post?: never;
+        /**
+         * Вимкнути сповіщення в цьому браузері
+         * @description Лише свою підписку; немає такої — теж 204.
+         */
+        delete: operations["unsubscribe"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/payments/settings": {
         parameters: {
             query?: never;
@@ -460,8 +486,8 @@ export interface paths {
         };
         get?: never;
         /**
-         * Прив'язати оформлений переїзд
-         * @description MANAGER або REPRESENTATIVE. Переїзд (чи посилка) з розмови; розмова стає DONE.
+         * Прив'язати оформлену посилку чи переїзд
+         * @description MANAGER або REPRESENTATIVE. Посилка чи переїзд з розмови; розмова стає DONE.
          */
         put: operations["linkParcel"];
         post?: never;
@@ -1058,6 +1084,28 @@ export interface paths {
          *     повідомлення більше не приходять. Отримані розмови лишаються у «Вхідних».
          */
         delete: operations["disable"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/companies/{id}/messengers-module": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Увімкнути / вимкнути модуль «Месенджери»
+         * @description ADMIN або SALES. Увімкнено — компанія підключає Instagram, Facebook Messenger і WhatsApp через Leads Hub
+         *     (`/api/companies/{id}/messengers`) і працює з «Вхідними». Вимкнено — «Вхідні» відповідають 403, нові повідомлення
+         *     не зберігаються; робочий простір у Leads Hub і вже збережені розмови лишаються.
+         */
+        put: operations["setMessengersEnabled"];
+        post?: never;
+        delete?: never;
         options?: never;
         head?: never;
         patch?: never;
@@ -2328,6 +2376,27 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/inbox/messages/{messageId}/resend": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Надіслати ще раз
+         * @description MANAGER або REPRESENTATIVE. Відповідь зі статусом `FAILED` надсилається знову (на останнє повідомлення клієнта);
+         *     результат — як у «Відповісти». Інші — 400.
+         */
+        post: operations["resend"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/inbox/conversations/{id}/reply": {
         parameters: {
             query?: never;
@@ -2339,9 +2408,12 @@ export interface paths {
         put?: never;
         /**
          * Відповісти
-         * @description MANAGER або REPRESENTATIVE. Відповідь іде клієнту в той самий месенджер через Leads Hub (на останнє повідомлення
-         *     клієнта), до 1000 символів. Поза 24-годинним вікном Meta відмовляє — 409 з текстом Leads Hub. Нова розмова стає
-         *     «в роботі», без відповідального — призначається тому, хто відповів. На заявку з форми — 400 (лише дзвінок).
+         * @description MANAGER або REPRESENTATIVE. Відповідь спершу зберігається (`status: SENDING`), потім іде клієнту в той самий
+         *     месенджер через Leads Hub (на останнє повідомлення клієнта), до 1000 символів. У відповіді — повідомлення з
+         *     результатом: `SENT`; `FAILED` з текстом Leads Hub у `error`, коли він відмовив (напр. поза 24-годинним вікном Meta) —
+         *     повтору не буде; `SENDING` з `error` і `nextAttemptAt`, коли Leads Hub не відповів (недоступний, таймаут, 5xx, 429) —
+         *     сервер спробує ще через 30 с, 2 хв, 10 хв і 30 хв, далі `FAILED`. Нова розмова стає «в роботі», без
+         *     відповідального — призначається тому, хто відповів. На заявку з форми — 400 (лише дзвінок). Без модуля «Месенджери» — 403.
          */
         post: operations["reply"];
         delete?: never;
@@ -3472,6 +3544,27 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/push/config": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Чи працюють сповіщення й ключ для підписки
+         * @description `enabled: false` — на сервері не задано VAPID-ключі, перемикач не показувати. `publicKey` — applicationServerKey
+         *     для `pushManager.subscribe`.
+         */
+        get: operations["config"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/public/tracking/{code}": {
         parameters: {
             query?: never;
@@ -3845,7 +3938,7 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * Дані для «Оформити переїзд»
+         * Дані для «Оформити переїзд» і «Оформити посилку»
          * @description Ім'я, телефон (у форматі клієнтів, якщо він правильний), email, канал і уточнення каналу (нік, форма, кампанія),
          *     клієнт компанії з цим телефоном, якщо вже є, і текст для приміток.
          */
@@ -5610,6 +5703,20 @@ export interface components {
              */
             description?: string;
         };
+        PushSubscriptionKeys: {
+            /** @description Публічний ключ P-256 браузера, base64url */
+            p256dh: string;
+            /** @description Секрет автентифікації, base64url */
+            auth: string;
+        };
+        PushSubscriptionRequest: {
+            /**
+             * @description Адреса сервісу сповіщень браузера
+             * @example https://fcm.googleapis.com/fcm/send/dXk…
+             */
+            endpoint: string;
+            keys: components["schemas"]["PushSubscriptionKeys"];
+        };
         PaymentSettingsRequest: {
             /**
              * @description Оплата карткою через: MONO, LIQPAY або WAYFORPAY; немає — без оплати карткою
@@ -6402,6 +6509,21 @@ export interface components {
              */
             sentById?: number;
             sentByName?: string;
+            /**
+             * @description Наша відповідь: SENDING — надсилається (або чекає наступної спроби), SENT — надіслано, FAILED — не надіслано; для повідомлень клієнта немає
+             * @enum {string}
+             */
+            status?: "SENDING" | "SENT" | "FAILED";
+            /**
+             * @description Чому не надіслано (FAILED) або чому ще не надіслано (SENDING після невдалої спроби): текст Leads Hub
+             * @example Outside of the 24-hour messaging window
+             */
+            error?: string;
+            /**
+             * Format: date-time
+             * @description SENDING: коли наступна спроба
+             */
+            nextAttemptAt?: string;
         };
         InboxLinkParcelRequest: {
             /**
@@ -6739,7 +6861,7 @@ export interface components {
              * @example PHOTOS
              * @enum {string}
              */
-            code?: "BASE" | "PARCELS" | "MOVES" | "PHOTOS" | "PUBLIC_TRACKING" | "TELEGRAM_BOT" | "CURRENCY" | "REFERRAL" | "ONLINE_PAYMENTS" | "REPORTS";
+            code?: "BASE" | "PARCELS" | "MOVES" | "PHOTOS" | "PUBLIC_TRACKING" | "TELEGRAM_BOT" | "CURRENCY" | "REFERRAL" | "ONLINE_PAYMENTS" | "REPORTS" | "MESSENGERS";
             /**
              * @description Назва
              * @example Фото посилок
@@ -6981,7 +7103,7 @@ export interface components {
              *       "PHOTOS"
              *     ]
              */
-            interestedOptions?: ("PARCELS" | "MOVES" | "PHOTOS" | "PUBLIC_TRACKING" | "TELEGRAM_BOT" | "CURRENCY" | "REFERRAL" | "ONLINE_PAYMENTS" | "REPORTS")[];
+            interestedOptions?: ("PARCELS" | "MOVES" | "PHOTOS" | "PUBLIC_TRACKING" | "TELEGRAM_BOT" | "CURRENCY" | "REFERRAL" | "ONLINE_PAYMENTS" | "REPORTS" | "MESSENGERS")[];
             /**
              * @description Очікуваний тариф, € на місяць
              * @example 49
@@ -7083,7 +7205,7 @@ export interface components {
             utmTerm?: string;
             utmContent?: string;
             /** @description Опції, що цікавлять */
-            interestedOptions?: ("PARCELS" | "MOVES" | "PHOTOS" | "PUBLIC_TRACKING" | "TELEGRAM_BOT" | "CURRENCY" | "REFERRAL" | "ONLINE_PAYMENTS" | "REPORTS")[];
+            interestedOptions?: ("PARCELS" | "MOVES" | "PHOTOS" | "PUBLIC_TRACKING" | "TELEGRAM_BOT" | "CURRENCY" | "REFERRAL" | "ONLINE_PAYMENTS" | "REPORTS" | "MESSENGERS")[];
             /**
              * @description Очікуваний тариф, € на місяць
              * @example 49
@@ -7179,7 +7301,7 @@ export interface components {
              * @example BASE
              * @enum {string}
              */
-            code?: "BASE" | "PARCELS" | "MOVES" | "PHOTOS" | "PUBLIC_TRACKING" | "TELEGRAM_BOT" | "CURRENCY" | "REFERRAL" | "ONLINE_PAYMENTS" | "REPORTS";
+            code?: "BASE" | "PARCELS" | "MOVES" | "PHOTOS" | "PUBLIC_TRACKING" | "TELEGRAM_BOT" | "CURRENCY" | "REFERRAL" | "ONLINE_PAYMENTS" | "REPORTS" | "MESSENGERS";
             /**
              * @description Назва
              * @example Базовий тариф
@@ -7212,7 +7334,7 @@ export interface components {
              * @example BASE
              * @enum {string}
              */
-            code?: "BASE" | "PARCELS" | "MOVES" | "PHOTOS" | "PUBLIC_TRACKING" | "TELEGRAM_BOT" | "CURRENCY" | "REFERRAL" | "ONLINE_PAYMENTS" | "REPORTS";
+            code?: "BASE" | "PARCELS" | "MOVES" | "PHOTOS" | "PUBLIC_TRACKING" | "TELEGRAM_BOT" | "CURRENCY" | "REFERRAL" | "ONLINE_PAYMENTS" | "REPORTS" | "MESSENGERS";
             /**
              * @description Назва
              * @example Базовий тариф
@@ -7254,7 +7376,7 @@ export interface components {
              * @example PHOTOS
              * @enum {string}
              */
-            option?: "PARCELS" | "MOVES" | "PHOTOS" | "PUBLIC_TRACKING" | "TELEGRAM_BOT" | "CURRENCY" | "REFERRAL" | "ONLINE_PAYMENTS" | "REPORTS";
+            option?: "PARCELS" | "MOVES" | "PHOTOS" | "PUBLIC_TRACKING" | "TELEGRAM_BOT" | "CURRENCY" | "REFERRAL" | "ONLINE_PAYMENTS" | "REPORTS" | "MESSENGERS";
             /**
              * @description Назва
              * @example Фото посилок
@@ -7511,6 +7633,11 @@ export interface components {
              * @enum {string}
              */
             reportCurrency?: "UAH" | "EUR" | "USD" | "PLN";
+            /**
+             * @description Модуль «Месенджери»: «Вхідні» з Instagram, Facebook Messenger, WhatsApp і лід-форм через Leads Hub (вмикає команда TrackBox24). false — пункт «Вхідні» й налаштування месенджерів не показувати
+             * @example false
+             */
+            messengersEnabled?: boolean;
             /**
              * @description Чи збережено резервний API-ключ НП компанії (сам ключ не повертається)
              * @example true
@@ -9182,7 +9309,7 @@ export interface components {
              *       "PHOTOS"
              *     ]
              */
-            options?: ("PARCELS" | "MOVES" | "PHOTOS" | "PUBLIC_TRACKING" | "TELEGRAM_BOT" | "CURRENCY" | "REFERRAL" | "ONLINE_PAYMENTS" | "REPORTS")[];
+            options?: ("PARCELS" | "MOVES" | "PHOTOS" | "PUBLIC_TRACKING" | "TELEGRAM_BOT" | "CURRENCY" | "REFERRAL" | "ONLINE_PAYMENTS" | "REPORTS" | "MESSENGERS")[];
         };
         Manager: {
             /**
@@ -10909,6 +11036,18 @@ export interface components {
              */
             nextExpiry?: string;
         };
+        PushConfigResponse: {
+            /**
+             * @description Сповіщення в браузері працюють (на сервері задано ключі VAPID)
+             * @example true
+             */
+            enabled?: boolean;
+            /**
+             * @description applicationServerKey для pushManager.subscribe: base64url, 65 байтів
+             * @example BP4z9KsN6nGRTbVYI_c7VJSPQTBtkgcy27mlmlMoZIIgDll6e3vCYLocInmYWAmS6TlzAC8wEqKK6PBru3jl7A8
+             */
+            publicKey?: string;
+        };
         Item: {
             /**
              * Format: int32
@@ -11455,6 +11594,9 @@ export interface components {
         PagedModelDeletedItemResponseCarResponse: {
             content?: components["schemas"]["DeletedItemResponseCarResponse"][];
             page?: components["schemas"]["PageMetadata"];
+        };
+        PushUnsubscribeRequest: {
+            endpoint: string;
         };
         /** @description Опис помилки (RFC 9457) */
         Problem: {
@@ -13266,6 +13408,167 @@ export interface operations {
                      *       "status": 409,
                      *       "detail": "Data conflicts with existing records",
                      *       "instance": "/api/referral/parcels/{id}/discount"
+                     *     }
+                     */
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    subscribe: {
+        parameters: {
+            query?: never;
+            header?: {
+                "User-Agent"?: string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PushSubscriptionRequest"];
+            };
+        };
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Невалідний запит або дія недоступна в поточному стані */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Немає токена або він недійсний / прострочений */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "type": "about:blank",
+                     *       "title": "Unauthorized",
+                     *       "status": 401,
+                     *       "instance": "/api/push/subscription"
+                     *     }
+                     */
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Недостатньо прав для цієї ролі */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "type": "about:blank",
+                     *       "title": "Forbidden",
+                     *       "status": 403,
+                     *       "detail": "Access Denied",
+                     *       "instance": "/api/push/subscription"
+                     *     }
+                     */
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Конфлікт з існуючими даними (дублікат) */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "type": "about:blank",
+                     *       "title": "Conflict",
+                     *       "status": 409,
+                     *       "detail": "Data conflicts with existing records",
+                     *       "instance": "/api/push/subscription"
+                     *     }
+                     */
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    unsubscribe: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PushUnsubscribeRequest"];
+            };
+        };
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Невалідний запит або дія недоступна в поточному стані */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "type": "about:blank",
+                     *       "title": "Bad Request",
+                     *       "status": 400,
+                     *       "detail": "Cannot change status from IN_NOVA_POSHTA to IN_CAR",
+                     *       "instance": "/api/push/subscription"
+                     *     }
+                     */
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Немає токена або він недійсний / прострочений */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "type": "about:blank",
+                     *       "title": "Unauthorized",
+                     *       "status": 401,
+                     *       "instance": "/api/push/subscription"
+                     *     }
+                     */
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Недостатньо прав для цієї ролі */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "type": "about:blank",
+                     *       "title": "Forbidden",
+                     *       "status": 403,
+                     *       "detail": "Access Denied",
+                     *       "instance": "/api/push/subscription"
                      *     }
                      */
                     "application/problem+json": components["schemas"]["Problem"];
@@ -16138,7 +16441,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                code: "BASE" | "PARCELS" | "MOVES" | "PHOTOS" | "PUBLIC_TRACKING" | "TELEGRAM_BOT" | "CURRENCY" | "REFERRAL" | "ONLINE_PAYMENTS" | "REPORTS";
+                code: "BASE" | "PARCELS" | "MOVES" | "PHOTOS" | "PUBLIC_TRACKING" | "TELEGRAM_BOT" | "CURRENCY" | "REFERRAL" | "ONLINE_PAYMENTS" | "REPORTS" | "MESSENGERS";
             };
             cookie?: never;
         };
@@ -17155,7 +17458,7 @@ export interface operations {
             header?: never;
             path: {
                 id: number;
-                code: "BASE" | "PARCELS" | "MOVES" | "PHOTOS" | "PUBLIC_TRACKING" | "TELEGRAM_BOT" | "CURRENCY" | "REFERRAL" | "ONLINE_PAYMENTS" | "REPORTS";
+                code: "BASE" | "PARCELS" | "MOVES" | "PHOTOS" | "PUBLIC_TRACKING" | "TELEGRAM_BOT" | "CURRENCY" | "REFERRAL" | "ONLINE_PAYMENTS" | "REPORTS" | "MESSENGERS";
             };
             cookie?: never;
         };
@@ -19263,6 +19566,114 @@ export interface operations {
                      *       "status": 404,
                      *       "detail": "Parcel with id 10 not found",
                      *       "instance": "/api/companies/{id}/messengers"
+                     *     }
+                     */
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    setMessengersEnabled: {
+        parameters: {
+            query: {
+                /**
+                 * @description true — увімкнути, false — вимкнути
+                 * @example true
+                 */
+                value: boolean;
+            };
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["CompanyResponse"];
+                };
+            };
+            /** @description Невалідний запит або дія недоступна в поточному стані */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Немає токена або він недійсний / прострочений */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "type": "about:blank",
+                     *       "title": "Unauthorized",
+                     *       "status": 401,
+                     *       "instance": "/api/companies/{id}/messengers-module"
+                     *     }
+                     */
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Недостатньо прав для цієї ролі */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "type": "about:blank",
+                     *       "title": "Forbidden",
+                     *       "status": 403,
+                     *       "detail": "Access Denied",
+                     *       "instance": "/api/companies/{id}/messengers-module"
+                     *     }
+                     */
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Не знайдено (або належить іншій компанії) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "type": "about:blank",
+                     *       "title": "Not Found",
+                     *       "status": 404,
+                     *       "detail": "Parcel with id 10 not found",
+                     *       "instance": "/api/companies/{id}/messengers-module"
+                     *     }
+                     */
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Конфлікт з існуючими даними (дублікат) */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "type": "about:blank",
+                     *       "title": "Conflict",
+                     *       "status": 409,
+                     *       "detail": "Data conflicts with existing records",
+                     *       "instance": "/api/companies/{id}/messengers-module"
                      *     }
                      */
                     "application/problem+json": components["schemas"]["Problem"];
@@ -26381,6 +26792,108 @@ export interface operations {
             };
         };
     };
+    resend: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                messageId: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["InboxMessageResponse"];
+                };
+            };
+            /** @description Невалідний запит або дія недоступна в поточному стані */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Немає токена або він недійсний / прострочений */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "type": "about:blank",
+                     *       "title": "Unauthorized",
+                     *       "status": 401,
+                     *       "instance": "/api/inbox/messages/{messageId}/resend"
+                     *     }
+                     */
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Недостатньо прав для цієї ролі */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "type": "about:blank",
+                     *       "title": "Forbidden",
+                     *       "status": 403,
+                     *       "detail": "Access Denied",
+                     *       "instance": "/api/inbox/messages/{messageId}/resend"
+                     *     }
+                     */
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Не знайдено (або належить іншій компанії) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "type": "about:blank",
+                     *       "title": "Not Found",
+                     *       "status": 404,
+                     *       "detail": "Parcel with id 10 not found",
+                     *       "instance": "/api/inbox/messages/{messageId}/resend"
+                     *     }
+                     */
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Конфлікт з існуючими даними (дублікат) */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "type": "about:blank",
+                     *       "title": "Conflict",
+                     *       "status": 409,
+                     *       "detail": "Data conflicts with existing records",
+                     *       "instance": "/api/inbox/messages/{messageId}/resend"
+                     *     }
+                     */
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
     reply: {
         parameters: {
             query?: never;
@@ -32402,6 +32915,85 @@ export interface operations {
                      *       "status": 404,
                      *       "detail": "Parcel with id 10 not found",
                      *       "instance": "/api/referral/clients/{id}/balance"
+                     *     }
+                     */
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    config: {
+        parameters: {
+            query?: never;
+            header?: {
+                /**
+                 * @description Тільки для адміна платформи: ID компанії, дані якої переглядаються (лише читання)
+                 * @example 1
+                 */
+                "X-Company-Id"?: number;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PushConfigResponse"];
+                };
+            };
+            /** @description Невалідний запит або дія недоступна в поточному стані */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "type": "about:blank",
+                     *       "title": "Bad Request",
+                     *       "status": 400,
+                     *       "detail": "Cannot change status from IN_NOVA_POSHTA to IN_CAR",
+                     *       "instance": "/api/push/config"
+                     *     }
+                     */
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Немає токена або він недійсний / прострочений */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "type": "about:blank",
+                     *       "title": "Unauthorized",
+                     *       "status": 401,
+                     *       "instance": "/api/push/config"
+                     *     }
+                     */
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Недостатньо прав для цієї ролі */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "type": "about:blank",
+                     *       "title": "Forbidden",
+                     *       "status": 403,
+                     *       "detail": "Access Denied",
+                     *       "instance": "/api/push/config"
                      *     }
                      */
                     "application/problem+json": components["schemas"]["Problem"];

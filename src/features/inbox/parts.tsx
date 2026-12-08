@@ -1,5 +1,5 @@
 import { cn } from 'cn'
-import { FileText, Paperclip } from 'lucide-react'
+import { Check, CircleAlert, Clock, FileText, Paperclip, RotateCw } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
 import { Badge } from '@/components/ui/badge'
@@ -112,25 +112,70 @@ function Attachments({ message }: { message: InboxMessageResponse }) {
   )
 }
 
-export function MessageBubble({ message, time }: { message: InboxMessageResponse; time: string }) {
+/**
+ * One message. Our reply shows how its sending went: sending (and, after a failed try, why and when the next one is),
+ * sent, or not sent with Leads Hub's reason and «Надіслати ще раз».
+ */
+export function MessageBubble({
+  message,
+  time,
+  onResend,
+  resending,
+}: {
+  message: InboxMessageResponse
+  time: string
+  onResend?: (id: number) => void
+  resending?: boolean
+}) {
   const { t } = useTranslation('inbox')
   const out = message.direction === 'OUT'
+  const failed = out && message.status === 'FAILED'
+  const sending = out && message.status === 'SENDING'
   return (
-    <div className={cn('flex', out ? 'justify-end' : 'justify-start')}>
+    <div className={cn('flex flex-col', out ? 'items-end' : 'items-start')} data-testid={out ? `reply-${message.status ?? 'SENT'}` : undefined}>
       <div
         className={cn(
           'max-w-[85%] rounded-2xl px-3.5 py-2 text-sm shadow-xs',
           out ? 'rounded-br-sm bg-primary text-primary-foreground' : 'rounded-bl-sm border bg-card text-card-foreground',
+          failed && 'bg-primary/60',
+          sending && 'opacity-80',
         )}
       >
         {message.text && <p className="break-words whitespace-pre-wrap">{message.text}</p>}
         <Attachments message={message} />
-        <p className={cn('mt-1 text-[11px]', out ? 'text-primary-foreground/70' : 'text-muted-foreground')}>
-          {out && (message.sentByName || t('conversation.you'))}
-          {out && ' · '}
-          {time}
+        <p className={cn('mt-1 flex items-center justify-end gap-1 text-[11px]', out ? 'text-primary-foreground/70' : 'justify-start text-muted-foreground')}>
+          <span>
+            {out && (message.sentByName || t('conversation.you'))}
+            {out && ' · '}
+            {time}
+          </span>
+          {out && message.status === 'SENT' && <Check className="size-3" aria-label={t('delivery.SENT')} />}
+          {sending && <Clock className="size-3" aria-label={t('delivery.SENDING')} />}
         </p>
       </div>
+      {sending && (
+        <p className="mt-1 max-w-[85%] text-right text-xs text-muted-foreground">
+          {message.error
+            ? t('delivery.retrying', { error: message.error, time: message.nextAttemptAt ? shortClock(message.nextAttemptAt) : '' })
+            : t('delivery.SENDING')}
+        </p>
+      )}
+      {failed && (
+        <div className="mt-1 flex max-w-[85%] flex-wrap items-center justify-end gap-2 text-xs text-destructive">
+          <CircleAlert className="size-3.5 shrink-0" />
+          <span>{t('delivery.failed', { error: message.error ?? '' })}</span>
+          {onResend && (
+            <Button type="button" size="xs" variant="outline" disabled={resending} onClick={() => onResend(message.id!)}>
+              <RotateCw />
+              {t('delivery.resend')}
+            </Button>
+          )}
+        </div>
+      )}
     </div>
   )
+}
+
+function shortClock(iso: string) {
+  return new Date(iso).toLocaleTimeString('uk-UA', { hour: '2-digit', minute: '2-digit' })
 }

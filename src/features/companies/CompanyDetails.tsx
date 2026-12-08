@@ -116,7 +116,7 @@ export function CompanyDetails({ company }: { company: CompanyResponse }) {
       <CompanyModules company={company} />
 
       {/* «Вхідні»: the company's messengers through Leads Hub (not for the sales team) */}
-      {(isAdmin || isManager || isViewer) && <MessengersCard companyId={company.id!} />}
+      {(isAdmin || isManager || isViewer) && company.messengersEnabled === true && <MessengersCard companyId={company.id!} />}
 
       <CompanyDialog open={editing} onOpenChange={setEditing} company={company} onSubmit={(body) => update.mutateAsync(body)} />
       <NpSenderDialog company={company} open={senderOpen} onOpenChange={setSenderOpen} />

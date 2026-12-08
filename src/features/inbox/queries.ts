@@ -16,7 +16,7 @@ export const inboxKeys = {
 export type InboxListParams = { status?: InboxStatus[]; mine?: boolean; unreadFirst?: boolean; page?: number; size?: number }
 
 /** The conversations, unread first; refreshed every 30 s so new messages appear without a reload. */
-export function useConversations(params: InboxListParams) {
+export function useConversations(params: InboxListParams, enabled = true) {
   return useQuery({
     queryKey: inboxKeys.list(params),
     queryFn: async () =>
@@ -28,6 +28,7 @@ export function useConversations(params: InboxListParams) {
         ),
       ),
     placeholderData: keepPreviousData,
+    enabled,
     refetchInterval: 30_000,
   })
 }
@@ -54,7 +55,8 @@ export function useConversation(id: number | undefined) {
       return data
     },
     enabled: id != null,
-    refetchInterval: 15_000,
+    // a reply on its way: look again soon to show whether it went
+    refetchInterval: (query) => (query.state.data?.messages?.some((m) => m.status === 'SENDING') ? 5_000 : 15_000),
   })
 }
 
@@ -87,6 +89,15 @@ export function useReply(id: number) {
   })
 }
 
+/** «Надіслати ще раз» for a reply that was not sent. */
+export function useResend(id: number) {
+  const invalidate = useInvalidateConversation(id)
+  return useMutation({
+    mutationFn: (messageId: number) => unwrap(api.POST('/api/inbox/messages/{messageId}/resend', { params: { path: { messageId } } })),
+    onSuccess: invalidate,
+  })
+}
+
 export function useSetInboxStatus(id: number) {
   const invalidate = useInvalidateConversation(id)
   return useMutation({
@@ -104,7 +115,7 @@ export function useAssignConversation(id: number) {
   })
 }
 
-/** The move made from a conversation: linked back, the enquiry becomes done. */
+/** The parcel or move made from a conversation: linked back, the enquiry becomes done. */
 export function useLinkParcel() {
   const queryClient = useQueryClient()
   return useMutation({

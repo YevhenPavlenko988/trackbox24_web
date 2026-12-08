@@ -1,9 +1,9 @@
 import { zodResolver } from '@hookform/resolvers/zod'
-import { ArrowLeft, MessageCircle, UserPlus } from 'lucide-react'
-import { useEffect, useMemo, useState } from 'react'
+import { ArrowLeft } from 'lucide-react'
+import { useEffect, useState } from 'react'
 import { Controller, useForm } from 'react-hook-form'
 import { useTranslation } from 'react-i18next'
-import { useNavigate, useSearchParams } from 'react-router'
+import { useNavigate } from 'react-router'
 import { toast } from 'sonner'
 import { z } from 'zod'
 import { FieldErrorText } from '@/components/common/FieldErrorText'
@@ -16,17 +16,15 @@ import { Input } from '@/components/ui/input'
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { Textarea } from '@/components/ui/textarea'
 import { useAccess } from '@/features/auth/access'
-import { ClientCreateDialog } from '@/features/clients/ClientCreateDialog'
 import { ClientPicker } from '@/features/clients/ClientPicker'
-import type { ClientFormValues } from '@/features/clients/schema'
-import { ChannelIcon } from '@/features/channels/channel'
-import { useLinkParcel, useMoveDraft } from '@/features/inbox/queries'
+import { FromInboxBanner } from '@/features/inbox/FromInboxBanner'
+import { useFromInbox } from '@/features/inbox/fromInbox'
 import { useCurrentCompany } from '@/features/companies/queries'
 import { PriceFields } from '@/features/parcels/PriceFields'
 import { useCreateParcel } from '@/features/parcels/queries'
 import { orUndefined, parseNumber } from '@/features/parcels/status'
-import { showApiError, useMutationError } from '@/lib/api/problem'
-import { formatPhone, priceCurrencies } from '@/lib/format'
+import { useMutationError } from '@/lib/api/problem'
+import { priceCurrencies } from '@/lib/format'
 import { itemLines } from './items'
 
 const MAX_SEATS = 500
@@ -54,11 +52,7 @@ type FormValues = z.infer<typeof schema>
 export function MoveCreatePage() {
   const multi = useCurrentCompany().data?.currencyEnabled === true
   const { t } = useTranslation(['moves', 'parcels', 'common', 'inbox'])
-  const [searchParams] = useSearchParams()
-  const fromInbox = Number(searchParams.get('fromInbox')) || undefined
-  const draft = useMoveDraft(fromInbox).data
-  const linkParcel = useLinkParcel()
-  const [creatingClient, setCreatingClient] = useState(false)
+  const { fromInbox, draft, link, clientDefaults } = useFromInbox()
   const { isManager } = useAccess()
   const navigate = useNavigate()
   const create = useCreateParcel()
@@ -84,18 +78,6 @@ export function MoveCreatePage() {
     if (draft.clientId != null && form.getValues('clientId') == null) form.setValue('clientId', draft.clientId)
     if (draft.notes && !form.getValues('notes')) form.setValue('notes', draft.notes)
   }, [draft, form])
-  const clientDefaults = useMemo<Partial<ClientFormValues> | undefined>(
-    () =>
-      draft && {
-        firstName: draft.firstName ?? '',
-        lastName: draft.lastName ?? '',
-        phone: draft.phone ?? '',
-        email: draft.email ?? '',
-        channel: draft.channel ?? '',
-        channelDetails: draft.channelDetails ?? '',
-      },
-    [draft],
-  )
   const onError = useMutationError(form)
   const lines = itemLines(form.watch('items'))
   const count = mode === 'list' ? lines.length : Number(form.watch('count')) || 0
@@ -126,14 +108,7 @@ export function MoveCreatePage() {
         alreadyReceived: false,
       })
       toast.success(t('common:common.saved'))
-      if (fromInbox != null && created.id != null) {
-        try {
-          await linkParcel.mutateAsync({ id: fromInbox, parcelId: created.id })
-          toast.success(t('inbox:fromInbox.linked'))
-        } catch (e) {
-          showApiError(e)
-        }
-      }
+      await link(created.id, 'MOVE')
       navigate(`/moves/${created.id}`, { replace: true })
     } catch (e) {
       onError(e)
@@ -147,34 +122,7 @@ export function MoveCreatePage() {
         {fromInbox != null ? t('inbox:title') : t('moves:title')}
       </LinkButton>
       <PageHeader title={t('moves:new')} />
-      {draft && (
-        <Card className="mb-6" data-testid="move-from-inbox">
-          <CardContent className="flex flex-wrap items-center gap-3 text-sm">
-            <MessageCircle className="size-5 text-muted-foreground" />
-            <span className="font-medium">{t('inbox:fromInbox.title')}</span>
-            {draft.channel && <ChannelIcon channel={draft.channel} />}
-            <span>
-              {[draft.firstName, draft.lastName].filter(Boolean).join(' ')}
-              {draft.phone && ` · ${formatPhone(draft.phone)}`}
-              {draft.channelDetails && <span className="text-muted-foreground"> · {draft.channelDetails}</span>}
-            </span>
-            {draft.clientId != null ? (
-              <span className="text-muted-foreground">{t('inbox:fromInbox.existing', { name: draft.clientName ?? '' })}</span>
-            ) : (
-              <Button type="button" size="sm" variant="outline" className="ml-auto" onClick={() => setCreatingClient(true)}>
-                <UserPlus />
-                {t('inbox:fromInbox.createClient')}
-              </Button>
-            )}
-          </CardContent>
-        </Card>
-      )}
-      <ClientCreateDialog
-        open={creatingClient}
-        onOpenChange={setCreatingClient}
-        initialValues={clientDefaults}
-        onCreated={(c) => form.setValue('clientId', c.id!, { shouldValidate: true })}
-      />
+      {draft && <FromInboxBanner draft={draft} onClientCreated={(id) => form.setValue('clientId', id, { shouldValidate: true })} />}
       <form onSubmit={submit} noValidate className="grid gap-6 lg:grid-cols-2">
         <Card>
           <CardContent>

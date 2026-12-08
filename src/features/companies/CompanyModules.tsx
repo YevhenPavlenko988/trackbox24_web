@@ -1,4 +1,4 @@
-import { Boxes, Camera, ChartColumn, Coins, CreditCard, Gift, Globe, Package, Send, Settings2, type LucideIcon } from 'lucide-react'
+import { Boxes, Camera, ChartColumn, Coins, CreditCard, Gift, Globe, MessagesSquare, Package, Send, Settings2, type LucideIcon } from 'lucide-react'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
@@ -15,7 +15,7 @@ import { ReferralSettingsCard } from '@/features/referral/ReferralSettingsCard'
 import { showApiError } from '@/lib/api/problem'
 import type { CompanyOption, CompanyResponse } from '@/lib/api/types'
 import { cn } from '@/lib/utils'
-import { useSetCompanyCurrency, useSetCompanyMoves, useSetCompanyOnlinePayments, useSetCompanyReferral, useSetCompanyReports, useSetCompanyParcels, useSetCompanyPhotos, useSetCompanyPublicTracking, useSetCompanyTelegramBot } from './queries'
+import { useSetCompanyCurrency, useSetCompanyMoves, useSetCompanyOnlinePayments, useSetCompanyReferral, useSetCompanyReports, useSetCompanyMessengers, useSetCompanyParcels, useSetCompanyPhotos, useSetCompanyPublicTracking, useSetCompanyTelegramBot } from './queries'
 
 type Mutation = { mutateAsync: (value: boolean) => Promise<unknown>; isPending: boolean }
 
@@ -29,6 +29,7 @@ const ICONS: Record<CompanyOption, { icon: LucideIcon; tint: string }> = {
   REFERRAL: { icon: Gift, tint: 'bg-rose-100 text-rose-700 dark:bg-rose-900/40 dark:text-rose-300' },
   ONLINE_PAYMENTS: { icon: CreditCard, tint: 'bg-indigo-100 text-indigo-700 dark:bg-indigo-900/40 dark:text-indigo-300' },
   REPORTS: { icon: ChartColumn, tint: 'bg-teal-100 text-teal-700 dark:bg-teal-900/40 dark:text-teal-300' },
+  MESSENGERS: { icon: MessagesSquare, tint: 'bg-fuchsia-100 text-fuchsia-700 dark:bg-fuchsia-900/40 dark:text-fuchsia-300' },
 }
 
 /**
@@ -55,6 +56,7 @@ export function CompanyModules({ company }: { company: CompanyResponse }) {
     REFERRAL: useSetCompanyReferral(id),
     ONLINE_PAYMENTS: useSetCompanyOnlinePayments(id),
     REPORTS: useSetCompanyReports(id),
+    MESSENGERS: useSetCompanyMessengers(id),
   }
   const on: Record<CompanyOption, boolean> = {
     PARCELS: company.parcelsEnabled !== false,
@@ -66,6 +68,7 @@ export function CompanyModules({ company }: { company: CompanyResponse }) {
     REFERRAL: company.referralEnabled === true,
     ONLINE_PAYMENTS: company.onlinePaymentsEnabled === true,
     REPORTS: company.reportsEnabled === true,
+    MESSENGERS: company.messengersEnabled === true,
   }
   const toggle = async (option: CompanyOption, value: boolean) => {
     try {

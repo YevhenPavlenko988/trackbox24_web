@@ -30,10 +30,10 @@ import { HolidayToggle, Sleigh, useHoliday } from '@/features/theme/holiday'
 import { ThemeToggle } from '@/features/theme/theme'
 
 /** {@code module}: shown only when the company has that paid module on. */
-type NavItem = { to: string; labelKey: string; icon: LucideIcon; show: (a: Access) => boolean; module?: 'parcels' | 'moves' | 'currency' | 'reports' }
+type NavItem = { to: string; labelKey: string; icon: LucideIcon; show: (a: Access) => boolean; module?: 'parcels' | 'moves' | 'currency' | 'reports' | 'messengers' }
 
 const NAV: NavItem[] = [
-  { to: '/inbox', labelKey: 'nav.inbox', icon: Inbox, show: (a) => a.hasCompanyAccess },
+  { to: '/inbox', labelKey: 'nav.inbox', icon: Inbox, show: (a) => a.hasCompanyAccess, module: 'messengers' },
   { to: '/parcels', labelKey: 'nav.parcels', icon: Package, show: (a) => a.hasCompanyAccess, module: 'parcels' },
   { to: '/moves', labelKey: 'nav.moves', icon: Boxes, show: (a) => a.hasCompanyAccess, module: 'moves' },
   { to: '/clients', labelKey: 'nav.clients', icon: UsersRound, show: (a) => a.hasCompanyAccess },
@@ -74,13 +74,15 @@ export function AppShell() {
           ? company.data?.currencyEnabled === true
           : module === 'reports'
             ? company.data?.reportsEnabled === true
-            : true
+            : module === 'messengers'
+              ? company.data?.messengersEnabled === true
+              : true
   const items = NAV.filter((item) => item.show(access) && moduleOn(item.module))
   // «Онлайн-оплата»: clients who said they transferred, waiting for the manager to find the money
   const claimed = useClaimedCount(access.hasCompanyAccess && access.canSeeMoney && company.data?.onlinePaymentsEnabled === true).data
   const claimedOf = (to: string) => (to === '/parcels' ? (claimed?.parcels ?? 0) : to === '/moves' ? (claimed?.moves ?? 0) : 0)
   // «Вхідні»: conversations with messages nobody has read yet
-  const unread = useInboxUnread(access.hasCompanyAccess).data?.conversations ?? 0
+  const unread = useInboxUnread(access.hasCompanyAccess && company.data?.messengersEnabled === true).data?.conversations ?? 0
   const fullName = [user?.firstName, user?.lastName].filter(Boolean).join(' ') || user?.email
 
   const exitCompanyMode = () => {

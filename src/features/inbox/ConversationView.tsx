@@ -1,4 +1,4 @@
-import { ArrowLeft, Boxes, CircleAlert, Phone, Send } from 'lucide-react'
+import { ArrowLeft, Boxes, CircleAlert, Package, Phone, Send } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router'
@@ -11,13 +11,14 @@ import { Skeleton } from '@/components/ui/skeleton'
 import { Textarea } from '@/components/ui/textarea'
 import { useAccess } from '@/features/auth/access'
 import { ChannelIcon } from '@/features/channels/channel'
+import { useCurrentCompany } from '@/features/companies/queries'
 import { isApiError, showApiError } from '@/lib/api/problem'
 import type { ConversationResponse, InboxStatus } from '@/lib/api/types'
 import { formatPhone } from '@/lib/format'
 import { NotFoundPage } from '@/routes/ErrorPages'
 import { contactTitle, INBOX_STATUSES, shortTime } from './inbox'
 import { InboxStatusBadge, MessageBubble } from './parts'
-import { useAssignConversation, useConversation, useInboxTeam, useReply, useSetInboxStatus } from './queries'
+import { useAssignConversation, useConversation, useInboxTeam, useReply, useResend, useSetInboxStatus } from './queries'
 
 const MAX_REPLY = 1000
 const NOBODY = '__nobody__'
@@ -31,6 +32,7 @@ export function ConversationView({ id, backTo }: { id: number; backTo: string })
   const team = useInboxTeam(canAct)
   const setStatus = useSetInboxStatus(id)
   const assign = useAssignConversation(id)
+  const resend = useResend(id)
   const bottom = useRef<HTMLDivElement>(null)
   const count = query.data?.messages?.length ?? 0
 
@@ -108,7 +110,7 @@ export function ConversationView({ id, backTo }: { id: number; backTo: string })
                   ))}
                 </SelectContent>
               </Select>
-              <MoveAction conversation={c} />
+              <MakeActions conversation={c} />
             </>
           ) : (
             <span className="text-sm text-muted-foreground">
@@ -117,7 +119,7 @@ export function ConversationView({ id, backTo }: { id: number; backTo: string })
                 <>
                   {' · '}
                   <Link className="underline underline-offset-4" to={`/${c.parcelKind === 'MOVE' ? 'moves' : 'parcels'}/${c.parcelId}`}>
-                    {t('inbox:conversation.moveLinked', { code: c.parcelCode })}
+                    {t(c.parcelKind === 'MOVE' ? 'inbox:conversation.moveLinked' : 'inbox:conversation.parcelLinked', { code: c.parcelCode })}
                   </Link>
                 </>
               )}
@@ -130,7 +132,13 @@ export function ConversationView({ id, backTo }: { id: number; backTo: string })
         {/* a lead is its form: the answers in a card, not repeated as a message */}
         {c.lead && <LeadFields conversation={c} />}
         {(c.lead ? (c.messages ?? []).filter((m) => m.direction === 'OUT') : (c.messages ?? [])).map((m) => (
-          <MessageBubble key={m.id} message={m} time={shortTime(m.sentAt)} />
+          <MessageBubble
+            key={m.id}
+            message={m}
+            time={shortTime(m.sentAt)}
+            onResend={canAct ? (messageId) => resend.mutate(messageId, { onError: showApiError }) : undefined}
+            resending={resend.isPending}
+          />
         ))}
         <div ref={bottom} />
       </CardContent>
@@ -210,25 +218,34 @@ function LeadFields({ conversation: c }: { conversation: ConversationResponse })
 }
 
 /** «Оформити переїзд»: the move form, filled from the conversation; or the move already made from it. */
-function MoveAction({ conversation: c }: { conversation: ConversationResponse }) {
+/** «Оформити посилку» / «Оформити переїзд» — each with its module; once made, a link to it. */
+function MakeActions({ conversation: c }: { conversation: ConversationResponse }) {
   const { t } = useTranslation('inbox')
   const { movesEnabled } = useAccess()
+  const parcelsEnabled = useCurrentCompany().data?.parcelsEnabled !== false
   if (c.parcelId != null) {
     return (
       <LinkButton variant="outline" size="sm" to={`/${c.parcelKind === 'MOVE' ? 'moves' : 'parcels'}/${c.parcelId}`}>
-        <Boxes />
-        {t('conversation.moveLinked', { code: c.parcelCode ?? c.parcelId })}
+        {c.parcelKind === 'MOVE' ? <Boxes /> : <Package />}
+        {t(c.parcelKind === 'MOVE' ? 'conversation.moveLinked' : 'conversation.parcelLinked', { code: c.parcelCode ?? c.parcelId })}
       </LinkButton>
     )
   }
-  if (!movesEnabled) {
-    return <span className="text-xs text-muted-foreground">{t('conversation.movesOff')}</span>
-  }
   return (
-    <LinkButton size="sm" to={`/moves/new?fromInbox=${c.id}`} data-testid="inbox-make-move">
-      <Boxes />
-      {t('conversation.move')}
-    </LinkButton>
+    <>
+      {parcelsEnabled && (
+        <LinkButton size="sm" variant={movesEnabled ? 'outline' : 'default'} to={`/parcels/new?fromInbox=${c.id}`} data-testid="inbox-make-parcel">
+          <Package />
+          {t('conversation.parcel')}
+        </LinkButton>
+      )}
+      {movesEnabled && (
+        <LinkButton size="sm" to={`/moves/new?fromInbox=${c.id}`} data-testid="inbox-make-move">
+          <Boxes />
+          {t('conversation.move')}
+        </LinkButton>
+      )}
+    </>
   )
 }
 

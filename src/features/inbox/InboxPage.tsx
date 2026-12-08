@@ -1,5 +1,5 @@
 import { cn } from 'cn'
-import { Inbox, Settings } from 'lucide-react'
+import { Inbox, MessagesSquare, Settings } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { NavLink, useLocation, useParams } from 'react-router'
 import { Pagination } from '@/components/common/Pagination'
@@ -9,6 +9,9 @@ import { Skeleton } from '@/components/ui/skeleton'
 import { Switch } from '@/components/ui/switch'
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { useAccess } from '@/features/auth/access'
+import { useAuth } from '@/features/auth/useAuth'
+import { useCurrentCompany } from '@/features/companies/queries'
+import { PushToggle } from '@/features/push/PushToggle'
 import { ChannelIcon } from '@/features/channels/channel'
 import { useListParams } from '@/hooks/use-list-params'
 import type { ConversationResponse, InboxStatus } from '@/lib/api/types'
@@ -25,14 +28,32 @@ export function InboxPage() {
   const { id } = useParams()
   const selectedId = id ? Number(id) : undefined
   const access = useAccess()
+  const { roles } = useAuth()
+  const company = useCurrentCompany(access.hasCompanyAccess)
+  // notifications are for the people who answer: managers and representatives, not an admin looking in
+  const canNotify = !access.companyMode && (roles.includes('MANAGER') || roles.includes('REPRESENTATIVE'))
   const { page, size, get, set, setPage, setSize } = useListParams({ size: 30 })
   const filter = (get('filter') as Filter | undefined) ?? 'active'
   const unreadFirst = get('newest') !== '1'
 
   const statuses: InboxStatus[] | undefined =
     filter === 'active' ? ACTIVE_STATUSES : filter === 'all' || filter === 'mine' ? undefined : [filter]
-  const list = useConversations({ status: statuses, mine: filter === 'mine', unreadFirst, page, size })
+  const moduleOn = company.data?.messengersEnabled === true
+  const list = useConversations({ status: statuses, mine: filter === 'mine', unreadFirst, page, size }, moduleOn)
   const { search } = useLocation()
+
+  if (company.data && !moduleOn) {
+    return (
+      <>
+        <PageHeader title={t('inbox:title')} description={t('inbox:description')} />
+        <div className="flex flex-col items-center gap-2 rounded-xl border border-dashed p-10 text-center" data-testid="inbox-module-off">
+          <MessagesSquare className="size-8 text-muted-foreground" />
+          <p className="font-medium">{t('inbox:moduleOff')}</p>
+          <p className="max-w-md text-sm text-muted-foreground">{t('inbox:moduleOffHint')}</p>
+        </div>
+      </>
+    )
+  }
 
   return (
     <>
@@ -40,12 +61,15 @@ export function InboxPage() {
         title={t('inbox:title')}
         description={t('inbox:description')}
         actions={
-          (access.canEdit || access.isAdmin || access.isViewer) && (
-            <LinkButton variant="outline" size="sm" to="/company#messengers">
-              <Settings />
-              {t('inbox:settingsLink')}
-            </LinkButton>
-          )
+          <>
+            {canNotify && <PushToggle />}
+            {(access.canEdit || access.isAdmin || access.isViewer) && (
+              <LinkButton variant="outline" size="sm" to="/company#messengers">
+                <Settings />
+                {t('inbox:settingsLink')}
+              </LinkButton>
+            )}
+          </>
         }
       />
       <div className="grid min-h-[calc(100svh-12rem)] gap-4 lg:grid-cols-[minmax(18rem,24rem)_1fr]">
