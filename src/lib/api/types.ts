@@ -181,3 +181,12 @@ export type NpReportResponse = Schemas['NpReportResponse']
 export type NpRow = Schemas['NpRow']
 export type VolumesReportResponse = Schemas['VolumesReportResponse']
 export type VolumeBucket = Schemas['Bucket']
+
+// «Вхідні» (Leads Hub: Instagram, Messenger, WhatsApp)
+export type ConversationResponse = Schemas['ConversationResponse']
+export type InboxMessageResponse = Schemas['InboxMessageResponse']
+export type InboxStatus = NonNullable<ConversationResponse['status']>
+export type InboxTeamMember = Schemas['InboxTeamMember']
+export type MoveDraftResponse = Schemas['MoveDraftResponse']
+export type MessengersStatusResponse = Schemas['MessengersStatusResponse']
+export type ConnectLinkResponse = Schemas['ConnectLinkResponse']

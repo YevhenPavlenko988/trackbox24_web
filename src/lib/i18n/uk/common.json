@@ -3,6 +3,11 @@
     "name": "TrackBox24"
   },
   "nav": {
+    "inbox": "Вхідні",
+    "inboxUnread_one": "{{count}} розмова з новими повідомленнями",
+    "inboxUnread_few": "{{count}} розмови з новими повідомленнями",
+    "inboxUnread_many": "{{count}} розмов з новими повідомленнями",
+    "inboxUnread_other": "{{count}} розмови з новими повідомленнями",
     "parcels": "Посилки",
     "moves": "Переїзди",
     "clients": "Клієнти",

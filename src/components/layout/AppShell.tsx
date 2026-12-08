@@ -1,4 +1,4 @@
-import { Boxes, Building2, ChartColumn, Coins, Contact, Eye, Handshake, HardHat, KeyRound, ListTodo, LogOut, Package, Receipt, Route, Trash2, Truck, Users, UsersRound, Wallet, Warehouse, X, type LucideIcon } from 'lucide-react'
+import { Boxes, Building2, Inbox, ChartColumn, Coins, Contact, Eye, Handshake, HardHat, KeyRound, ListTodo, LogOut, Package, Receipt, Route, Trash2, Truck, Users, UsersRound, Wallet, Warehouse, X, type LucideIcon } from 'lucide-react'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { NavLink, Outlet, useLocation, useNavigate } from 'react-router'
@@ -19,6 +19,7 @@ import {
   SidebarTrigger,
 } from '@/components/ui/sidebar'
 import { useAccess, type Access } from '@/features/auth/access'
+import { useInboxUnread } from '@/features/inbox/queries'
 import { useClaimedCount } from '@/features/payments/queries'
 import { ChangePasswordDialog } from '@/features/auth/ChangePasswordDialog'
 import { useCompanyView } from '@/features/auth/companyView'
@@ -32,6 +33,7 @@ import { ThemeToggle } from '@/features/theme/theme'
 type NavItem = { to: string; labelKey: string; icon: LucideIcon; show: (a: Access) => boolean; module?: 'parcels' | 'moves' | 'currency' | 'reports' }
 
 const NAV: NavItem[] = [
+  { to: '/inbox', labelKey: 'nav.inbox', icon: Inbox, show: (a) => a.hasCompanyAccess },
   { to: '/parcels', labelKey: 'nav.parcels', icon: Package, show: (a) => a.hasCompanyAccess, module: 'parcels' },
   { to: '/moves', labelKey: 'nav.moves', icon: Boxes, show: (a) => a.hasCompanyAccess, module: 'moves' },
   { to: '/clients', labelKey: 'nav.clients', icon: UsersRound, show: (a) => a.hasCompanyAccess },
@@ -77,6 +79,8 @@ export function AppShell() {
   // «Онлайн-оплата»: clients who said they transferred, waiting for the manager to find the money
   const claimed = useClaimedCount(access.hasCompanyAccess && access.canSeeMoney && company.data?.onlinePaymentsEnabled === true).data
   const claimedOf = (to: string) => (to === '/parcels' ? (claimed?.parcels ?? 0) : to === '/moves' ? (claimed?.moves ?? 0) : 0)
+  // «Вхідні»: conversations with messages nobody has read yet
+  const unread = useInboxUnread(access.hasCompanyAccess).data?.conversations ?? 0
   const fullName = [user?.firstName, user?.lastName].filter(Boolean).join(' ') || user?.email
 
   const exitCompanyMode = () => {
@@ -107,6 +111,15 @@ export function AppShell() {
                       <item.icon />
                       <span>{t(item.labelKey)}</span>
                     </SidebarMenuButton>
+                    {item.to === '/inbox' && unread > 0 && (
+                      <SidebarMenuBadge
+                        className="bg-brand text-white peer-hover/menu-button:text-white peer-data-active/menu-button:text-white"
+                        title={t('nav.inboxUnread', { count: unread })}
+                        data-testid="inbox-unread"
+                      >
+                        {unread}
+                      </SidebarMenuBadge>
+                    )}
                     {claimedOf(item.to) > 0 && (
                       <SidebarMenuBadge
                         className="bg-amber-400 text-amber-950 peer-hover/menu-button:text-amber-950 peer-data-active/menu-button:text-amber-950"
