@@ -23,6 +23,12 @@ export type Access = {
   mobileOnly: boolean
   /** A representative of a company with moves: they run moves, trips and routes from the web too. */
   movesRepresentative: boolean
+  /** A representative of a company with «Месенджери»: works «Вхідні» on the web like a manager, whatever else it has. */
+  inboxRepresentative: boolean
+  /** «Вхідні» can be opened: the company's people with web access, or a representative of a company with the module. */
+  canUseInbox: boolean
+  /** Replies, statuses, assignees and notifications in «Вхідні»: a manager or a representative (not a viewer, not an admin looking in). */
+  canAnswerInbox: boolean
   /** The company's data is still loading to decide what a representative may do: guards wait. */
   accessPending: boolean
   /** The company's own pages a manager or viewer has (users, cars, settings, trash), not a moves representative. */
@@ -52,6 +58,7 @@ export function useAccess(): Access {
   const representative = pureFieldRole && has('REPRESENTATIVE')
   const ownCompany = useCurrentCompany(representative || isManager)
   const movesRepresentative = representative && ownCompany.data?.movesEnabled === true
+  const inboxRepresentative = representative && ownCompany.data?.messengersEnabled === true
   const accessPending = representative && ownCompany.isPending
   const fullAccess = isManager || isViewer || companyMode
   const hasCompanyAccess = fullAccess || movesRepresentative
@@ -68,8 +75,11 @@ export function useAccess(): Access {
     companyId: companyMode ? company?.id : ownCompanyId,
     companyName: companyMode ? company?.name : undefined,
     hasCompanyAccess,
-    mobileOnly: pureFieldRole && !movesRepresentative && !accessPending,
+    mobileOnly: pureFieldRole && !movesRepresentative && !inboxRepresentative && !accessPending,
     movesRepresentative,
+    inboxRepresentative,
+    canUseInbox: hasCompanyAccess || inboxRepresentative,
+    canAnswerInbox: !companyMode && (isManager || has('REPRESENTATIVE')),
     accessPending,
     fullAccess,
     canEdit: isManager,

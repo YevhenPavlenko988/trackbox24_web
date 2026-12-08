@@ -41,7 +41,8 @@
     "PUBLIC_TRACKING": "Публічне відстеження",
     "TELEGRAM_BOT": "Telegram-бот",
     "CURRENCY": "Курси валют",
-    "REFERRAL": "Реферальна програма"
+    "REFERRAL": "Реферальна програма",
+    "MESSENGERS": "Месенджери"
   },
   "stageKind": {
     "OPEN": "У роботі",

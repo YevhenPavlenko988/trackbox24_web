@@ -13,12 +13,15 @@ export function ClientCreateDialog({
   onOpenChange,
   onCreated,
   initialSearch,
+  initialValues,
 }: {
   open: boolean
   onOpenChange: (open: boolean) => void
   onCreated: (client: ClientResponse) => void
   /** What the user typed into the picker before choosing "create": digits go to the phone, anything else to the last name. */
   initialSearch?: string
+  /** Known details of the new client (e.g. from a conversation in «Вхідні»); they win over the search text. */
+  initialValues?: Partial<ClientFormValues>
 }) {
   const { t } = useTranslation(['clients', 'common'])
   const create = useCreateClient()
@@ -28,6 +31,7 @@ export function ClientCreateDialog({
   const defaultValues: ClientFormValues = {
     ...emptyClientValues,
     ...(search ? (/^\+?\d+$/.test(search) ? { phone: search.replace(/^\+/, '') } : { lastName: search }) : {}),
+    ...initialValues,
   }
 
   return (

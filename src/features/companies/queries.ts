@@ -14,7 +14,7 @@ import {
   setCompanyPublicTracking,
   setCompanyTelegramBot,
   setCompanyCurrency,
-  setCompanyOnlinePayments, setCompanyReferral, setCompanyReports,
+  setCompanyOnlinePayments, setCompanyReferral, setCompanyReports, setCompanyMessengers,
   setCompanyMoves,
   setCompanyParcels,
   syncNovaPoshta,
@@ -78,6 +78,10 @@ export function useSetCompanyPhotos(id: number) {
 
 export function useSetCompanyParcels(id: number) {
   return useCompanyMutation((value: boolean) => setCompanyParcels(id, value))
+}
+
+export function useSetCompanyMessengers(id: number) {
+  return useCompanyMutation((value: boolean) => setCompanyMessengers(id, value))
 }
 
 export function useSetCompanyReports(id: number) {

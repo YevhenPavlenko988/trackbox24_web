@@ -1,0 +1,108 @@
+{
+  "title": "Вхідні",
+  "description": "Повідомлення й заявки з Instagram, Facebook Messenger і WhatsApp",
+  "settingsLink": "Налаштувати месенджери",
+  "empty": "Поки що звернень немає",
+  "emptyHint": "Щойно клієнт напише в підключений Instagram, Messenger чи WhatsApp або залишить заявку у формі реклами, розмова з'явиться тут.",
+  "pick": "Оберіть розмову зліва",
+  "filters": {
+    "active": "Активні",
+    "all": "Усі",
+    "mine": "Мої",
+    "unreadFirst": "Спершу непрочитані"
+  },
+  "status": {
+    "NEW": "Нова",
+    "IN_PROGRESS": "В роботі",
+    "DONE": "Оформлено",
+    "REJECTED": "Відмова"
+  },
+  "source": {
+    "messenger": "Messenger",
+    "instagram": "Instagram",
+    "whatsapp": "WhatsApp",
+    "facebook_lead": "Лід-форма Facebook",
+    "instagram_lead": "Лід-форма Instagram"
+  },
+  "unknownContact": "Без імені",
+  "lead": "Заявка з форми",
+  "attachment": "Вкладення",
+  "openFile": "Відкрити файл",
+  "fileFailed": "Не вдалося відкрити файл",
+  "conversation": {
+    "back": "До списку",
+    "status": "Статус",
+    "assignee": "Відповідальний",
+    "nobody": "Не призначено",
+    "account": "Куди написали",
+    "phone": "Телефон",
+    "email": "Email",
+    "username": "Нік",
+    "leadForm": "Форма",
+    "ad": "Реклама",
+    "campaign": "Кампанія",
+    "leadFields": "Відповіді у формі",
+    "you": "Ви",
+    "move": "Оформити переїзд",
+    "moveLinked": "Переїзд {{code}}",
+    "parcel": "Оформити посилку",
+    "parcelLinked": "Посилка {{code}}",
+    "readOnly": "Перегляд без змін"
+  },
+  "reply": {
+    "placeholder": "Відповідь клієнту… (Ctrl+Enter — надіслати)",
+    "send": "Надіслати",
+    "sent": "Відповідь надіслано",
+    "leadHint": "На заявку з форми не відповісти в месенджері — зателефонуйте клієнту.",
+    "windowHint": "Meta дозволяє відповідати протягом 24 годин після останнього повідомлення клієнта.",
+    "limit": "{{count}} / 1000"
+  },
+  "moduleOff": "Модуль «Месенджери» не увімкнено",
+  "moduleOffHint": "«Вхідні» з Instagram, Facebook Messenger і WhatsApp — платний модуль. Щоб його підключити, зверніться до команди TrackBox24.",
+  "push": {
+    "label": "Сповіщення в браузері",
+    "enabled": "Сповіщення в цьому браузері увімкнено",
+    "notAllowed": "Браузер не дозволив сповіщення",
+    "blocked": "Сповіщення заблоковано в налаштуваннях браузера для цього сайту — дозвольте їх там"
+  },
+  "delivery": {
+    "SENDING": "Надсилається…",
+    "SENT": "Надіслано",
+    "retrying": "Ще не надіслано: {{error}}. Наступна спроба о {{time}}",
+    "failed": "Не надіслано: {{error}}",
+    "resend": "Надіслати ще раз"
+  },
+  "fromInbox": {
+    "title": "З розмови у «Вхідних»",
+    "contact": "Клієнт пише як {{name}}",
+    "existing": "Клієнт уже є в базі: {{name}}",
+    "createClient": "Створити клієнта з розмови",
+    "linked": "Переїзд прив'язано до розмови",
+    "linkedParcel": "Посилку прив'язано до розмови"
+  },
+  "settings": {
+    "title": "Месенджери (Instagram, Facebook, WhatsApp)",
+    "description": "Повідомлення з Instagram, Facebook Messenger і WhatsApp та заявки з лід-форм реклами приходять у «Вхідні», а відповідати можна прямо з TrackBox24.",
+    "unavailable": "Інтеграцію з месенджерами ще не налаштовано на сервері TrackBox24. Зверніться до підтримки.",
+    "off": "Вимкнено",
+    "on": "Увімкнено",
+    "enable": "Увімкнути",
+    "enabled": "Месенджери увімкнено — тепер підключіть акаунти",
+    "connect": "Підключити / керувати акаунтами",
+    "connectHint": "Відкриється кабінет Leads Hub у новій вкладці: натисніть «Connect Facebook / Instagram» або «Connect WhatsApp». Потім поверніться сюди й натисніть «Оновити».",
+    "popupBlocked": "Браузер заблокував нову вкладку — відкрийте посилання вручну",
+    "openLink": "Відкрити кабінет",
+    "refresh": "Оновити",
+    "disable": "Вимкнути",
+    "disableTitle": "Вимкнути месенджери?",
+    "disableDescription": "Сторінки й номери буде відключено, нові повідомлення більше не надходитимуть. Отримані розмови лишаться у «Вхідних».",
+    "disabled": "Месенджери вимкнено",
+    "noAccounts": "Акаунти ще не підключено",
+    "pages": "Facebook / Instagram",
+    "whatsapp": "WhatsApp",
+    "needsReconnect": "Треба перепідключити",
+    "reconnectWarning": "Meta відкликала доступ до деяких акаунтів — перепідключіть їх у кабінеті, інакше повідомлення не надходитимуть.",
+    "workspaceMissing": "У Leads Hub більше немає робочого простору компанії — увімкніть месенджери ще раз.",
+    "instagram": "Instagram @{{username}}"
+  }
+}

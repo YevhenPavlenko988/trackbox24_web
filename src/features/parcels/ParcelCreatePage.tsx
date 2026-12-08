@@ -1,4 +1,5 @@
-import { useState } from 'react'
+import { ArrowLeft } from 'lucide-react'
+import { useEffect, useState } from 'react'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { Controller, useForm } from 'react-hook-form'
 import { useTranslation } from 'react-i18next'
@@ -6,6 +7,7 @@ import { useNavigate } from 'react-router'
 import { toast } from 'sonner'
 import { z } from 'zod'
 import { FieldErrorText } from '@/components/common/FieldErrorText'
+import { LinkButton } from '@/components/common/LinkButton'
 import { PageHeader } from '@/components/layout/PageHeader'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent } from '@/components/ui/card'
@@ -18,6 +20,8 @@ import { Switch } from '@/components/ui/switch'
 import { Textarea } from '@/components/ui/textarea'
 import { useAccess } from '@/features/auth/access'
 import { ClientPicker } from '@/features/clients/ClientPicker'
+import { FromInboxBanner } from '@/features/inbox/FromInboxBanner'
+import { useFromInbox } from '@/features/inbox/fromInbox'
 import { UserSelect } from '@/features/users/UserSelect'
 import { useMutationError } from '@/lib/api/problem'
 import { CHANNELS, ChannelFields } from '@/features/channels/channel'
@@ -78,9 +82,10 @@ const NOT_PAID = '__none__'
 
 export function ParcelCreatePage() {
   const multi = useCurrentCompany().data?.currencyEnabled === true
-  const { t } = useTranslation(['parcels', 'common'])
+  const { t } = useTranslation(['parcels', 'common', 'inbox'])
   const navigate = useNavigate()
   const create = useCreateParcel()
+  const { fromInbox, draft, link, clientDefaults } = useFromInbox()
 
   const form = useForm<FormValues>({
     resolver: zodResolver(schema),
@@ -114,6 +119,18 @@ export function ParcelCreatePage() {
   const { isManager } = useAccess()
   const [channelFromClient, setChannelFromClient] = useState(false)
 
+  // «Вхідні»: a parcel agreed in a chat has no waybill yet; the client, the channel and what the client wrote come from the conversation
+  useEffect(() => {
+    if (!draft) return
+    form.setValue('mode', 'manual')
+    if (draft.clientId != null && form.getValues('clientId') == null) form.setValue('clientId', draft.clientId)
+    if (draft.channel && !form.getValues('channel')) {
+      form.setValue('channel', draft.channel)
+      form.setValue('channelDetails', draft.channelDetails ?? '')
+    }
+    if (draft.notes && !form.getValues('notes')) form.setValue('notes', draft.notes)
+  }, [draft, form])
+
   const submit = form.handleSubmit(async (v) => {
     try {
       const created = await create.mutateAsync({
@@ -145,6 +162,7 @@ export function ParcelCreatePage() {
             : undefined,
       })
       toast.success(t('common:common.saved'))
+      await link(created.id, 'PARCEL')
       navigate(`/parcels/${created.id}`, { replace: true })
     } catch (e) {
       onError(e)
@@ -153,7 +171,18 @@ export function ParcelCreatePage() {
 
   return (
     <>
+      {fromInbox != null && (
+        <LinkButton variant="ghost" size="sm" className="mb-2" to={`/inbox/${fromInbox}`}>
+          <ArrowLeft />
+          {t('inbox:title')}
+        </LinkButton>
+      )}
       <PageHeader title={t('parcels:createTitle')} />
+      {draft && (
+        <div className="max-w-3xl">
+          <FromInboxBanner draft={draft} onClientCreated={(id) => form.setValue('clientId', id, { shouldValidate: true })} />
+        </div>
+      )}
       <Card className="max-w-3xl">
         <CardContent>
           <form onSubmit={submit} noValidate>
@@ -223,6 +252,7 @@ export function ParcelCreatePage() {
                           }
                         }}
                         allowCreate
+                        createDefaults={clientDefaults}
                       />
                       <FieldErrorText error={errors.clientId} />
                     </Field>
@@ -346,7 +376,7 @@ export function ParcelCreatePage() {
               </Field>
 
               <div className="flex justify-end gap-2">
-                <Button type="button" variant="outline" onClick={() => navigate('/parcels')}>
+                <Button type="button" variant="outline" onClick={() => navigate(fromInbox != null ? `/inbox/${fromInbox}` : '/parcels')}>
                   {t('common:actions.cancel')}
                 </Button>
                 <Button type="submit" disabled={isSubmitting}>

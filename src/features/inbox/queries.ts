@@ -1,0 +1,161 @@
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { api } from '@/lib/api/client'
+import { normalizePage } from '@/lib/api/page'
+import { unwrap } from '@/lib/api/problem'
+import type { InboxStatus } from '@/lib/api/types'
+
+export const inboxKeys = {
+  all: ['inbox'] as const,
+  list: (params: InboxListParams) => ['inbox', 'list', params] as const,
+  detail: (id: number) => ['inbox', 'detail', id] as const,
+  unread: ['inbox', 'unread'] as const,
+  team: ['inbox', 'team'] as const,
+  draft: (id: number) => ['inbox', 'draft', id] as const,
+}
+
+export type InboxListParams = { status?: InboxStatus[]; mine?: boolean; unreadFirst?: boolean; page?: number; size?: number }
+
+/** The conversations, unread first; refreshed every 30 s so new messages appear without a reload. */
+export function useConversations(params: InboxListParams, enabled = true) {
+  return useQuery({
+    queryKey: inboxKeys.list(params),
+    queryFn: async () =>
+      normalizePage(
+        await unwrap(
+          api.GET('/api/inbox/conversations', {
+            params: { query: { status: params.status, mine: params.mine, unreadFirst: params.unreadFirst, page: params.page, size: params.size } },
+          }),
+        ),
+      ),
+    placeholderData: keepPreviousData,
+    enabled,
+    refetchInterval: 30_000,
+  })
+}
+
+/** Conversations with unread messages, for the counter in the menu. */
+export function useInboxUnread(enabled: boolean) {
+  return useQuery({
+    queryKey: inboxKeys.unread,
+    queryFn: () => unwrap<{ conversations?: number }>(api.GET('/api/inbox/unread-count')),
+    enabled,
+    refetchInterval: 30_000,
+  })
+}
+
+/** One conversation with its messages; opening it marks it read (for a manager or representative). */
+export function useConversation(id: number | undefined) {
+  const queryClient = useQueryClient()
+  return useQuery({
+    queryKey: inboxKeys.detail(id ?? 0),
+    queryFn: async () => {
+      const data = await unwrap(api.GET('/api/inbox/conversations/{id}', { params: { path: { id: id! } } }))
+      void queryClient.invalidateQueries({ queryKey: inboxKeys.unread })
+      void queryClient.invalidateQueries({ queryKey: ['inbox', 'list'] })
+      return data
+    },
+    enabled: id != null,
+    // a reply on its way: look again soon to show whether it went
+    refetchInterval: (query) => (query.state.data?.messages?.some((m) => m.status === 'SENDING') ? 5_000 : 15_000),
+  })
+}
+
+export function useInboxTeam(enabled = true) {
+  return useQuery({ queryKey: inboxKeys.team, queryFn: () => unwrap(api.GET('/api/inbox/team')), enabled, staleTime: 5 * 60_000 })
+}
+
+export function useMoveDraft(id: number | undefined) {
+  return useQuery({
+    queryKey: inboxKeys.draft(id ?? 0),
+    queryFn: () => unwrap(api.GET('/api/inbox/conversations/{id}/move-draft', { params: { path: { id: id! } } })),
+    enabled: id != null,
+  })
+}
+
+function useInvalidateConversation(id: number) {
+  const queryClient = useQueryClient()
+  return () => {
+    void queryClient.invalidateQueries({ queryKey: inboxKeys.detail(id) })
+    void queryClient.invalidateQueries({ queryKey: ['inbox', 'list'] })
+    void queryClient.invalidateQueries({ queryKey: inboxKeys.unread })
+  }
+}
+
+export function useReply(id: number) {
+  const invalidate = useInvalidateConversation(id)
+  return useMutation({
+    mutationFn: (text: string) => unwrap(api.POST('/api/inbox/conversations/{id}/reply', { params: { path: { id } }, body: { text } })),
+    onSuccess: invalidate,
+  })
+}
+
+/** «Надіслати ще раз» for a reply that was not sent. */
+export function useResend(id: number) {
+  const invalidate = useInvalidateConversation(id)
+  return useMutation({
+    mutationFn: (messageId: number) => unwrap(api.POST('/api/inbox/messages/{messageId}/resend', { params: { path: { messageId } } })),
+    onSuccess: invalidate,
+  })
+}
+
+export function useSetInboxStatus(id: number) {
+  const invalidate = useInvalidateConversation(id)
+  return useMutation({
+    mutationFn: (status: InboxStatus) => unwrap(api.PUT('/api/inbox/conversations/{id}/status', { params: { path: { id } }, body: { status } })),
+    onSuccess: invalidate,
+  })
+}
+
+export function useAssignConversation(id: number) {
+  const invalidate = useInvalidateConversation(id)
+  return useMutation({
+    mutationFn: (userId: number | null) =>
+      unwrap(api.PUT('/api/inbox/conversations/{id}/assignee', { params: { path: { id } }, body: { userId: userId ?? undefined } })),
+    onSuccess: invalidate,
+  })
+}
+
+/** The parcel or move made from a conversation: linked back, the enquiry becomes done. */
+export function useLinkParcel() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: ({ id, parcelId }: { id: number; parcelId: number }) =>
+      unwrap(api.PUT('/api/inbox/conversations/{id}/parcel', { params: { path: { id } }, body: { parcelId } })),
+    onSuccess: () => void queryClient.invalidateQueries({ queryKey: inboxKeys.all }),
+  })
+}
+
+// ---------- the company's messengers (settings) ----------
+
+const messengersKey = (companyId: number) => ['messengers', companyId] as const
+
+export function useMessengers(companyId: number | undefined) {
+  return useQuery({
+    queryKey: messengersKey(companyId ?? 0),
+    queryFn: () => unwrap(api.GET('/api/companies/{id}/messengers', { params: { path: { id: companyId! } } })),
+    enabled: companyId != null,
+    retry: false,
+  })
+}
+
+export function useEnableMessengers(companyId: number) {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: () => unwrap(api.PUT('/api/companies/{id}/messengers', { params: { path: { id: companyId } } })),
+    onSuccess: (data) => queryClient.setQueryData(messengersKey(companyId), data),
+  })
+}
+
+export function useDisableMessengers(companyId: number) {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: () => unwrap(api.DELETE('/api/companies/{id}/messengers', { params: { path: { id: companyId } } })),
+    onSuccess: () => void queryClient.invalidateQueries({ queryKey: messengersKey(companyId) }),
+  })
+}
+
+export function useConnectLink(companyId: number) {
+  return useMutation({
+    mutationFn: () => unwrap(api.POST('/api/companies/{id}/messengers/connect-link', { params: { path: { id: companyId } } })),
+  })
+}

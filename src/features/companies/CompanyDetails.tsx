@@ -12,6 +12,7 @@ import { NpKeyDialog } from './NpKeyDialog'
 import { NpSenderDialog } from './NpSenderDialog'
 import { CompanyModules } from './CompanyModules'
 import { useSetCompanyNpKey, useUpdateCompany } from './queries'
+import { MessengersCard } from '@/features/inbox/MessengersCard'
 
 /** Deactivated, restricted for non-payment, in the trial, or simply active. */
 export function CompanyStatusBadge({ active, suspended, inTrial }: { active?: boolean; suspended?: boolean; inTrial?: boolean }) {
@@ -42,7 +43,7 @@ export function NpKeyBadge({ configured }: { configured?: boolean }) {
 /** Details card with edit + NP backup key dialogs; used by admin's company page and manager's own-company page. */
 export function CompanyDetails({ company }: { company: CompanyResponse }) {
   const { t } = useTranslation(['companies', 'common', 'novaPoshta'])
-  const { canEdit, isAdmin, companyMode } = useAccess()
+  const { canEdit, isAdmin, isManager, isViewer, companyMode } = useAccess()
   // Admins may edit company requisites from the companies section, but not while browsing a company read-only.
   const editable = canEdit || (isAdmin && !companyMode)
   const update = useUpdateCompany(company.id!)
@@ -113,6 +114,9 @@ export function CompanyDetails({ company }: { company: CompanyResponse }) {
       </div>
 
       <CompanyModules company={company} />
+
+      {/* «Вхідні»: the company's messengers through Leads Hub (not for the sales team) */}
+      {(isAdmin || isManager || isViewer) && company.messengersEnabled === true && <MessengersCard companyId={company.id!} />}
 
       <CompanyDialog open={editing} onOpenChange={setEditing} company={company} onSubmit={(body) => update.mutateAsync(body)} />
       <NpSenderDialog company={company} open={senderOpen} onOpenChange={setSenderOpen} />

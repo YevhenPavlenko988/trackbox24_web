@@ -20,6 +20,14 @@ export function RequireCompanyAccess() {
   return access.mobileOnly ? <MobileOnlyPage /> : <ForbiddenPage />
 }
 
+/** «Вхідні»: the company's pages' people, and any representative of a company with «Месенджери». */
+export function RequireInboxAccess() {
+  const access = useAccess()
+  if (access.accessPending) return null
+  if (access.canUseInbox) return <Outlet />
+  return access.mobileOnly ? <MobileOnlyPage /> : <ForbiddenPage />
+}
+
 /** The parcel list and the new-parcel form: a company that only does moves lands on its moves instead. */
 export function RequireParcelsModule() {
   const company = useCurrentCompany()
@@ -48,6 +56,7 @@ export function homePathFor(access: Access): string {
   if (access.isAdmin && !access.companyMode) return '/companies'
   if (access.isSales) return '/crm/deals'
   if (access.movesRepresentative) return '/moves'
+  if (access.inboxRepresentative) return '/inbox'
   if (access.mobileOnly) return '/mobile-only'
   return '/parcels'
 }

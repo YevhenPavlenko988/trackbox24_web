@@ -3,7 +3,7 @@ import { createBrowserRouter, Navigate } from 'react-router'
 import { AppShell } from '@/components/layout/AppShell'
 import { LoginPage } from '@/features/auth/LoginPage'
 import { MobileOnlyPage, NotFoundPage } from './ErrorPages'
-import { RedirectIfAuthenticated, RequireAuth, RequireCompanyAccess, RequireParcelsModule, RequirePlatform, RootPage } from './guards'
+import { RedirectIfAuthenticated, RequireAuth, RequireCompanyAccess, RequireInboxAccess, RequireParcelsModule, RequirePlatform, RootPage } from './guards'
 
 type PageModule = Record<string, unknown>
 
@@ -55,6 +55,10 @@ export const router = createBrowserRouter([
       {
         element: <AppShell />,
         children: [
+          {
+            element: <RequireInboxAccess />,
+            children: [{ path: 'inbox/:id?', lazy: page(() => import('@/features/inbox/InboxPage'), 'InboxPage') }],
+          },
           {
             element: <RequireCompanyAccess />,
             children: [

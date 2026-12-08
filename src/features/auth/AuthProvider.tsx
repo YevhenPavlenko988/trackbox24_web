@@ -5,6 +5,7 @@ import { fetchMe } from './api'
 import { useTranslation } from 'react-i18next'
 import { Button } from '@/components/ui/button'
 import { isApiError } from '@/lib/api/problem'
+import { dropDeviceSubscription } from '@/features/push/browserPush'
 import { clearToken, getToken, setToken } from './token'
 
 export type AuthContextValue = {
@@ -64,6 +65,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, [])
 
   const logout = useCallback(() => {
+    // this device stops getting the signed-out user's «Вхідні» notifications
+    void dropDeviceSubscription()
     clearToken()
     setTokenState(null)
     queryClient.clear()

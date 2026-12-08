@@ -9,6 +9,7 @@ import type { ClientResponse } from '@/lib/api/types'
 import { formatPhone } from '@/lib/format'
 import { clientDisplayName } from './api'
 import { ClientCreateDialog } from './ClientCreateDialog'
+import type { ClientFormValues } from './schema'
 import { useClient, useClients } from './queries'
 
 export function ClientPicker({
@@ -19,6 +20,7 @@ export function ClientPicker({
   invalid,
   clearable = true,
   allowCreate = false,
+  createDefaults,
 }: {
   value?: number
   onChange: (id: number | undefined, client?: ClientResponse) => void
@@ -28,6 +30,8 @@ export function ClientPicker({
   clearable?: boolean
   /** Show a "create new client" entry at the bottom of the list (forms only, not filters). */
   allowCreate?: boolean
+  /** What the "create new client" form starts with. */
+  createDefaults?: Partial<ClientFormValues>
 }) {
   const { t } = useTranslation(['clients', 'common'])
   const [open, setOpen] = useState(false)
@@ -107,6 +111,7 @@ export function ClientPicker({
           open={creating}
           onOpenChange={setCreating}
           initialSearch={search}
+          initialValues={createDefaults}
           onCreated={(c) => {
             onChange(c.id, c)
             setSearch('')

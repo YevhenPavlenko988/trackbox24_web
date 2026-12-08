@@ -1,0 +1,311 @@
+import { ArrowLeft, Boxes, CircleAlert, Package, Phone, Send } from 'lucide-react'
+import { useEffect, useRef, useState } from 'react'
+import { useTranslation } from 'react-i18next'
+import { Link } from 'react-router'
+import { LinkButton } from '@/components/common/LinkButton'
+import { Alert, AlertDescription } from '@/components/ui/alert'
+import { Button } from '@/components/ui/button'
+import { Card, CardContent, CardHeader } from '@/components/ui/card'
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
+import { Skeleton } from '@/components/ui/skeleton'
+import { Textarea } from '@/components/ui/textarea'
+import { useAccess } from '@/features/auth/access'
+import { ChannelIcon } from '@/features/channels/channel'
+import { useCurrentCompany } from '@/features/companies/queries'
+import { isApiError, showApiError } from '@/lib/api/problem'
+import type { ConversationResponse, InboxStatus } from '@/lib/api/types'
+import { formatPhone } from '@/lib/format'
+import { NotFoundPage } from '@/routes/ErrorPages'
+import { contactTitle, INBOX_STATUSES, shortTime } from './inbox'
+import { InboxStatusBadge, MessageBubble } from './parts'
+import { useAssignConversation, useConversation, useInboxTeam, useReply, useResend, useSetInboxStatus } from './queries'
+
+const MAX_REPLY = 1000
+const NOBODY = '__nobody__'
+
+export function ConversationView({ id, backTo }: { id: number; backTo: string }) {
+  const { t } = useTranslation(['inbox', 'common'])
+  const access = useAccess()
+  const query = useConversation(id)
+  // a manager or a representative answers (moves or not); the viewer and the admin only look
+  const canAct = access.canAnswerInbox
+  const team = useInboxTeam(canAct)
+  const setStatus = useSetInboxStatus(id)
+  const assign = useAssignConversation(id)
+  const resend = useResend(id)
+  const bottom = useRef<HTMLDivElement>(null)
+  const count = query.data?.messages?.length ?? 0
+
+  useEffect(() => {
+    bottom.current?.scrollIntoView({ block: 'end' })
+  }, [id, count])
+
+  if (query.isPending) return <Skeleton className="h-96 w-full" />
+  if (query.isError || !query.data) return <NotFoundPage />
+  const c = query.data
+
+  const onStatus = async (value: string | null) => {
+    if (!value || value === c.status) return
+    try {
+      await setStatus.mutateAsync(value as InboxStatus)
+    } catch (e) {
+      showApiError(e)
+    }
+  }
+  const onAssign = async (value: string | null) => {
+    const userId = value == null || value === NOBODY ? null : Number(value)
+    if (userId === (c.assigneeId ?? null)) return
+    try {
+      await assign.mutateAsync(userId)
+    } catch (e) {
+      showApiError(e)
+    }
+  }
+
+  return (
+    <Card className="flex h-full flex-col gap-0 py-0">
+      <CardHeader className="flex flex-col gap-3 border-b py-4">
+        <div className="flex w-full items-start gap-3">
+          <LinkButton variant="ghost" size="icon" className="lg:hidden" to={backTo} aria-label={t('inbox:conversation.back')}>
+            <ArrowLeft />
+          </LinkButton>
+          {c.channel && <ChannelIcon channel={c.channel} className="mt-0.5 size-8 text-[11px]" />}
+          <div className="flex min-w-0 flex-1 flex-col">
+            <h2 className="truncate text-lg font-semibold" data-testid="conversation-title">
+              {contactTitle(c, t('inbox:unknownContact'))}
+            </h2>
+            <p className="text-sm text-muted-foreground">
+              {c.source ? t(`inbox:source.${c.source}`, { defaultValue: c.source }) : null}
+              {c.accountName && ` → ${c.accountName}`}
+            </p>
+          </div>
+          <InboxStatusBadge status={c.status} />
+        </div>
+        <ContactLine conversation={c} />
+        <div className="flex flex-wrap items-center gap-2">
+          {canAct ? (
+            <>
+              <Select value={c.status} onValueChange={onStatus}>
+                <SelectTrigger size="sm" className="w-40" aria-label={t('inbox:conversation.status')}>
+                  <SelectValue>{c.status ? t(`inbox:status.${c.status}`) : ''}</SelectValue>
+                </SelectTrigger>
+                <SelectContent>
+                  {INBOX_STATUSES.map((s) => (
+                    <SelectItem key={s} value={s}>
+                      {t(`inbox:status.${s}`)}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+              <Select value={c.assigneeId != null ? String(c.assigneeId) : NOBODY} onValueChange={onAssign}>
+                <SelectTrigger size="sm" className="w-52" aria-label={t('inbox:conversation.assignee')}>
+                  <SelectValue>{c.assigneeName ?? t('inbox:conversation.nobody')}</SelectValue>
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value={NOBODY}>{t('inbox:conversation.nobody')}</SelectItem>
+                  {(team.data ?? []).map((u) => (
+                    <SelectItem key={u.id} value={String(u.id)}>
+                      {u.name}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+              <MakeActions conversation={c} />
+            </>
+          ) : (
+            <span className="text-sm text-muted-foreground">
+              {t('inbox:conversation.assignee')}: {c.assigneeName ?? t('inbox:conversation.nobody')}
+              {c.parcelId != null && c.parcelCode && (
+                <>
+                  {' · '}
+                  <Link className="underline underline-offset-4" to={`/${c.parcelKind === 'MOVE' ? 'moves' : 'parcels'}/${c.parcelId}`}>
+                    {t(c.parcelKind === 'MOVE' ? 'inbox:conversation.moveLinked' : 'inbox:conversation.parcelLinked', { code: c.parcelCode })}
+                  </Link>
+                </>
+              )}
+            </span>
+          )}
+        </div>
+      </CardHeader>
+
+      <CardContent className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto bg-muted/30 py-4" style={{ maxHeight: 'calc(100svh - 22rem)' }}>
+        {/* a lead is its form: the answers in a card, not repeated as a message */}
+        {c.lead && <LeadFields conversation={c} />}
+        {(c.lead ? (c.messages ?? []).filter((m) => m.direction === 'OUT') : (c.messages ?? [])).map((m) => (
+          <MessageBubble
+            key={m.id}
+            message={m}
+            time={shortTime(m.sentAt)}
+            onResend={canAct ? (messageId) => resend.mutate(messageId, { onError: showApiError }) : undefined}
+            resending={resend.isPending}
+          />
+        ))}
+        <div ref={bottom} />
+      </CardContent>
+
+      <div className="border-t p-4">
+        {c.lead ? (
+          <p className="flex items-center gap-2 text-sm text-muted-foreground">
+            <Phone className="size-4" />
+            {t('inbox:reply.leadHint')}
+            {c.contactPhone && (
+              <a className="font-medium text-foreground underline underline-offset-4" href={`tel:${c.contactPhone.replace(/[^\d+]/g, '')}`}>
+                {formatPhone(c.contactPhone)}
+              </a>
+            )}
+          </p>
+        ) : canAct ? (
+          <ReplyBox key={id} id={id} />
+        ) : (
+          <p className="text-sm text-muted-foreground">{t('inbox:conversation.readOnly')}</p>
+        )}
+      </div>
+    </Card>
+  )
+}
+
+function ContactLine({ conversation: c }: { conversation: ConversationResponse }) {
+  const { t } = useTranslation('inbox')
+  const items: [string, string][] = []
+  if (c.contactUsername) items.push([t('conversation.username'), `@${c.contactUsername}`])
+  if (c.contactPhone) items.push([t('conversation.phone'), formatPhone(c.contactPhone)])
+  if (c.contactEmail) items.push([t('conversation.email'), c.contactEmail])
+  if (items.length === 0) return null
+  return (
+    <dl className="flex flex-wrap gap-x-5 gap-y-1 text-sm">
+      {items.map(([label, value]) => (
+        <div key={label} className="flex gap-1.5">
+          <dt className="text-muted-foreground">{label}:</dt>
+          <dd className="font-medium">{value}</dd>
+        </div>
+      ))}
+    </dl>
+  )
+}
+
+function LeadFields({ conversation: c }: { conversation: ConversationResponse }) {
+  const { t } = useTranslation('inbox')
+  const fields = Object.entries(c.leadFields ?? {})
+  const meta: [string, string | undefined][] = [
+    [t('conversation.leadForm'), c.leadFormName],
+    [t('conversation.ad'), [c.leadAdName, c.leadAdsetName].filter(Boolean).join(' · ') || undefined],
+    [t('conversation.campaign'), c.leadCampaignName],
+  ]
+  return (
+    <div className="rounded-xl border bg-card p-4 text-sm" data-testid="lead-fields">
+      <p className="mb-2 flex items-center justify-between gap-2 font-medium">
+        {t('conversation.leadFields')}
+        <span className="text-xs font-normal text-muted-foreground">{shortTime(c.createdAt)}</span>
+      </p>
+      <dl className="grid gap-x-4 gap-y-1 sm:grid-cols-[auto_1fr]">
+        {fields.map(([k, v]) => (
+          <div key={k} className="contents">
+            <dt className="text-muted-foreground">{k}</dt>
+            <dd className="break-words">{Array.isArray(v) ? v.join(', ') : String(v ?? '')}</dd>
+          </div>
+        ))}
+        {meta
+          .filter(([, v]) => v)
+          .map(([k, v]) => (
+            <div key={k} className="contents">
+              <dt className="text-muted-foreground">{k}</dt>
+              <dd className="break-words">{v}</dd>
+            </div>
+          ))}
+      </dl>
+    </div>
+  )
+}
+
+/** «Оформити переїзд»: the move form, filled from the conversation; or the move already made from it. */
+/** «Оформити посилку» / «Оформити переїзд» — each with its module; once made, a link to it. */
+function MakeActions({ conversation: c }: { conversation: ConversationResponse }) {
+  const { t } = useTranslation('inbox')
+  // making one follows the usual rules: parcels — whoever has the company's pages, moves — whoever edits moves
+  const { movesEnabled, canEditMoves, hasCompanyAccess } = useAccess()
+  const parcelsEnabled = useCurrentCompany().data?.parcelsEnabled !== false && hasCompanyAccess
+  const canMove = movesEnabled && canEditMoves
+  if (c.parcelId != null) {
+    const label = t(c.parcelKind === 'MOVE' ? 'conversation.moveLinked' : 'conversation.parcelLinked', { code: c.parcelCode ?? c.parcelId })
+    // a representative with only «Вхідні» on the web cannot open it here
+    if (!hasCompanyAccess) return <span className="text-sm text-muted-foreground">{label}</span>
+    return (
+      <LinkButton variant="outline" size="sm" to={`/${c.parcelKind === 'MOVE' ? 'moves' : 'parcels'}/${c.parcelId}`}>
+        {c.parcelKind === 'MOVE' ? <Boxes /> : <Package />}
+        {t(c.parcelKind === 'MOVE' ? 'conversation.moveLinked' : 'conversation.parcelLinked', { code: c.parcelCode ?? c.parcelId })}
+      </LinkButton>
+    )
+  }
+  return (
+    <>
+      {parcelsEnabled && (
+        <LinkButton size="sm" variant={canMove ? 'outline' : 'default'} to={`/parcels/new?fromInbox=${c.id}`} data-testid="inbox-make-parcel">
+          <Package />
+          {t('conversation.parcel')}
+        </LinkButton>
+      )}
+      {canMove && (
+        <LinkButton size="sm" to={`/moves/new?fromInbox=${c.id}`} data-testid="inbox-make-move">
+          <Boxes />
+          {t('conversation.move')}
+        </LinkButton>
+      )}
+    </>
+  )
+}
+
+function ReplyBox({ id }: { id: number }) {
+  const { t } = useTranslation('inbox')
+  const reply = useReply(id)
+  const [text, setText] = useState('')
+  const [error, setError] = useState<string>()
+
+  const send = async () => {
+    const value = text.trim()
+    if (!value || reply.isPending) return
+    setError(undefined)
+    try {
+      await reply.mutateAsync(value)
+      setText('')
+    } catch (e) {
+      // Leads Hub's refusal (the 24-hour window of Meta and the like) stays in sight above the box
+      if (isApiError(e) && (e.status === 409 || e.status === 400 || e.status === 502 || e.status === 503)) setError(e.detail ?? e.title)
+      else showApiError(e)
+    }
+  }
+
+  return (
+    <div className="flex flex-col gap-2">
+      {error && (
+        <Alert variant="destructive" data-testid="reply-error">
+          <CircleAlert />
+          <AlertDescription>
+            <span>{error}</span>
+            <span className="block text-xs">{t('reply.windowHint')}</span>
+          </AlertDescription>
+        </Alert>
+      )}
+      <Textarea
+        value={text}
+        rows={3}
+        maxLength={MAX_REPLY}
+        placeholder={t('reply.placeholder')}
+        aria-label={t('reply.placeholder')}
+        onChange={(e) => setText(e.target.value)}
+        onKeyDown={(e) => {
+          if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) {
+            e.preventDefault()
+            void send()
+          }
+        }}
+      />
+      <div className="flex items-center justify-between gap-2">
+        <span className="text-xs text-muted-foreground">{t('reply.limit', { count: text.length })}</span>
+        <Button type="button" onClick={() => void send()} disabled={!text.trim() || reply.isPending}>
+          <Send />
+          {t('reply.send')}
+        </Button>
+      </div>
+    </div>
+  )
+}

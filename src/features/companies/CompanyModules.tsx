@@ -1,7 +1,8 @@
-import { Boxes, Camera, ChartColumn, Coins, CreditCard, Gift, Globe, Package, Send, Settings2, type LucideIcon } from 'lucide-react'
+import { Boxes, Camera, ChartColumn, Coins, CreditCard, Gift, Globe, MessagesSquare, Package, Send, Settings2, type LucideIcon } from 'lucide-react'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
+import { ConfirmDialog } from '@/components/common/ConfirmDialog'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog'
@@ -15,7 +16,7 @@ import { ReferralSettingsCard } from '@/features/referral/ReferralSettingsCard'
 import { showApiError } from '@/lib/api/problem'
 import type { CompanyOption, CompanyResponse } from '@/lib/api/types'
 import { cn } from '@/lib/utils'
-import { useSetCompanyCurrency, useSetCompanyMoves, useSetCompanyOnlinePayments, useSetCompanyReferral, useSetCompanyReports, useSetCompanyParcels, useSetCompanyPhotos, useSetCompanyPublicTracking, useSetCompanyTelegramBot } from './queries'
+import { useSetCompanyCurrency, useSetCompanyMoves, useSetCompanyOnlinePayments, useSetCompanyReferral, useSetCompanyReports, useSetCompanyMessengers, useSetCompanyParcels, useSetCompanyPhotos, useSetCompanyPublicTracking, useSetCompanyTelegramBot } from './queries'
 
 type Mutation = { mutateAsync: (value: boolean) => Promise<unknown>; isPending: boolean }
 
@@ -29,6 +30,7 @@ const ICONS: Record<CompanyOption, { icon: LucideIcon; tint: string }> = {
   REFERRAL: { icon: Gift, tint: 'bg-rose-100 text-rose-700 dark:bg-rose-900/40 dark:text-rose-300' },
   ONLINE_PAYMENTS: { icon: CreditCard, tint: 'bg-indigo-100 text-indigo-700 dark:bg-indigo-900/40 dark:text-indigo-300' },
   REPORTS: { icon: ChartColumn, tint: 'bg-teal-100 text-teal-700 dark:bg-teal-900/40 dark:text-teal-300' },
+  MESSENGERS: { icon: MessagesSquare, tint: 'bg-fuchsia-100 text-fuchsia-700 dark:bg-fuchsia-900/40 dark:text-fuchsia-300' },
 }
 
 /**
@@ -43,6 +45,8 @@ export function CompanyModules({ company }: { company: CompanyResponse }) {
   const [settings, setSettings] = useState<'REFERRAL' | 'ONLINE_PAYMENTS'>()
   const configurable = (option: CompanyOption): option is 'REFERRAL' | 'ONLINE_PAYMENTS' =>
     isManager && (option === 'REFERRAL' || option === 'ONLINE_PAYMENTS')
+  // switching «Месенджери» off disconnects the company's accounts in Leads Hub: asked first
+  const [confirmMessengersOff, setConfirmMessengersOff] = useState(false)
   const prices = usePrices({ enabled: editable }).data ?? []
   const id = company.id!
   const mutations: Record<CompanyOption, Mutation> = {
@@ -55,6 +59,7 @@ export function CompanyModules({ company }: { company: CompanyResponse }) {
     REFERRAL: useSetCompanyReferral(id),
     ONLINE_PAYMENTS: useSetCompanyOnlinePayments(id),
     REPORTS: useSetCompanyReports(id),
+    MESSENGERS: useSetCompanyMessengers(id),
   }
   const on: Record<CompanyOption, boolean> = {
     PARCELS: company.parcelsEnabled !== false,
@@ -66,6 +71,7 @@ export function CompanyModules({ company }: { company: CompanyResponse }) {
     REFERRAL: company.referralEnabled === true,
     ONLINE_PAYMENTS: company.onlinePaymentsEnabled === true,
     REPORTS: company.reportsEnabled === true,
+    MESSENGERS: company.messengersEnabled === true,
   }
   const toggle = async (option: CompanyOption, value: boolean) => {
     try {
@@ -103,7 +109,7 @@ export function CompanyModules({ company }: { company: CompanyResponse }) {
                   <Switch
                     checked={on[option]}
                     disabled={mutations[option].isPending || (blocked && !on[option]) || (last && on[option])}
-                    onCheckedChange={(c) => toggle(option, c)}
+                    onCheckedChange={(c) => (option === 'MESSENGERS' && !c ? setConfirmMessengersOff(true) : toggle(option, c))}
                     aria-label={t(`companies:modules.${option}.name`)}
                   />
                 ) : (
@@ -137,6 +143,19 @@ export function CompanyModules({ company }: { company: CompanyResponse }) {
           )
         })}
       </CardContent>
+      <ConfirmDialog
+        open={confirmMessengersOff}
+        onOpenChange={setConfirmMessengersOff}
+        title={t('companies:modules.MESSENGERS.offTitle')}
+        description={t('companies:modules.MESSENGERS.offText')}
+        confirmLabel={t('companies:modules.MESSENGERS.offConfirm')}
+        destructive
+        pending={mutations.MESSENGERS.isPending}
+        onConfirm={async () => {
+          await toggle('MESSENGERS', false)
+          setConfirmMessengersOff(false)
+        }}
+      />
       <Dialog open={settings != null} onOpenChange={(o) => !o && setSettings(undefined)}>
         <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-4xl">
           {settings && (
