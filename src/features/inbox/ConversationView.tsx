@@ -27,8 +27,8 @@ export function ConversationView({ id, backTo }: { id: number; backTo: string })
   const { t } = useTranslation(['inbox', 'common'])
   const access = useAccess()
   const query = useConversation(id)
-  // a manager, or a representative of a moves company, answers; the viewer and the admin only look
-  const canAct = access.isManager || access.movesRepresentative
+  // a manager or a representative answers (moves or not); the viewer and the admin only look
+  const canAct = access.canAnswerInbox
   const team = useInboxTeam(canAct)
   const setStatus = useSetInboxStatus(id)
   const assign = useAssignConversation(id)
@@ -221,9 +221,14 @@ function LeadFields({ conversation: c }: { conversation: ConversationResponse })
 /** «Оформити посилку» / «Оформити переїзд» — each with its module; once made, a link to it. */
 function MakeActions({ conversation: c }: { conversation: ConversationResponse }) {
   const { t } = useTranslation('inbox')
-  const { movesEnabled } = useAccess()
-  const parcelsEnabled = useCurrentCompany().data?.parcelsEnabled !== false
+  // making one follows the usual rules: parcels — whoever has the company's pages, moves — whoever edits moves
+  const { movesEnabled, canEditMoves, hasCompanyAccess } = useAccess()
+  const parcelsEnabled = useCurrentCompany().data?.parcelsEnabled !== false && hasCompanyAccess
+  const canMove = movesEnabled && canEditMoves
   if (c.parcelId != null) {
+    const label = t(c.parcelKind === 'MOVE' ? 'conversation.moveLinked' : 'conversation.parcelLinked', { code: c.parcelCode ?? c.parcelId })
+    // a representative with only «Вхідні» on the web cannot open it here
+    if (!hasCompanyAccess) return <span className="text-sm text-muted-foreground">{label}</span>
     return (
       <LinkButton variant="outline" size="sm" to={`/${c.parcelKind === 'MOVE' ? 'moves' : 'parcels'}/${c.parcelId}`}>
         {c.parcelKind === 'MOVE' ? <Boxes /> : <Package />}
@@ -234,12 +239,12 @@ function MakeActions({ conversation: c }: { conversation: ConversationResponse }
   return (
     <>
       {parcelsEnabled && (
-        <LinkButton size="sm" variant={movesEnabled ? 'outline' : 'default'} to={`/parcels/new?fromInbox=${c.id}`} data-testid="inbox-make-parcel">
+        <LinkButton size="sm" variant={canMove ? 'outline' : 'default'} to={`/parcels/new?fromInbox=${c.id}`} data-testid="inbox-make-parcel">
           <Package />
           {t('conversation.parcel')}
         </LinkButton>
       )}
-      {movesEnabled && (
+      {canMove && (
         <LinkButton size="sm" to={`/moves/new?fromInbox=${c.id}`} data-testid="inbox-make-move">
           <Boxes />
           {t('conversation.move')}

@@ -9,7 +9,6 @@ import { Skeleton } from '@/components/ui/skeleton'
 import { Switch } from '@/components/ui/switch'
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { useAccess } from '@/features/auth/access'
-import { useAuth } from '@/features/auth/useAuth'
 import { useCurrentCompany } from '@/features/companies/queries'
 import { PushToggle } from '@/features/push/PushToggle'
 import { ChannelIcon } from '@/features/channels/channel'
@@ -28,10 +27,9 @@ export function InboxPage() {
   const { id } = useParams()
   const selectedId = id ? Number(id) : undefined
   const access = useAccess()
-  const { roles } = useAuth()
-  const company = useCurrentCompany(access.hasCompanyAccess)
+  const company = useCurrentCompany(access.canUseInbox)
   // notifications are for the people who answer: managers and representatives, not an admin looking in
-  const canNotify = !access.companyMode && (roles.includes('MANAGER') || roles.includes('REPRESENTATIVE'))
+  const canNotify = access.canAnswerInbox
   const { page, size, get, set, setPage, setSize } = useListParams({ size: 30 })
   const filter = (get('filter') as Filter | undefined) ?? 'active'
   const unreadFirst = get('newest') !== '1'

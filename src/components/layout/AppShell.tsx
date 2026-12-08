@@ -33,7 +33,7 @@ import { ThemeToggle } from '@/features/theme/theme'
 type NavItem = { to: string; labelKey: string; icon: LucideIcon; show: (a: Access) => boolean; module?: 'parcels' | 'moves' | 'currency' | 'reports' | 'messengers' }
 
 const NAV: NavItem[] = [
-  { to: '/inbox', labelKey: 'nav.inbox', icon: Inbox, show: (a) => a.hasCompanyAccess, module: 'messengers' },
+  { to: '/inbox', labelKey: 'nav.inbox', icon: Inbox, show: (a) => a.canUseInbox, module: 'messengers' },
   { to: '/parcels', labelKey: 'nav.parcels', icon: Package, show: (a) => a.hasCompanyAccess, module: 'parcels' },
   { to: '/moves', labelKey: 'nav.moves', icon: Boxes, show: (a) => a.hasCompanyAccess, module: 'moves' },
   { to: '/clients', labelKey: 'nav.clients', icon: UsersRound, show: (a) => a.hasCompanyAccess },
@@ -64,7 +64,7 @@ export function AppShell() {
   const [changingPassword, setChangingPassword] = useState(false)
   const holiday = useHoliday()
 
-  const company = useCurrentCompany(access.hasCompanyAccess)
+  const company = useCurrentCompany(access.canUseInbox)
   const moduleOn = (module: NavItem['module']) =>
     module === 'moves'
       ? company.data?.movesEnabled === true
@@ -82,7 +82,7 @@ export function AppShell() {
   const claimed = useClaimedCount(access.hasCompanyAccess && access.canSeeMoney && company.data?.onlinePaymentsEnabled === true).data
   const claimedOf = (to: string) => (to === '/parcels' ? (claimed?.parcels ?? 0) : to === '/moves' ? (claimed?.moves ?? 0) : 0)
   // «Вхідні»: conversations with messages nobody has read yet
-  const unread = useInboxUnread(access.hasCompanyAccess && company.data?.messengersEnabled === true).data?.conversations ?? 0
+  const unread = useInboxUnread(access.canUseInbox && company.data?.messengersEnabled === true).data?.conversations ?? 0
   const fullName = [user?.firstName, user?.lastName].filter(Boolean).join(' ') || user?.email
 
   const exitCompanyMode = () => {

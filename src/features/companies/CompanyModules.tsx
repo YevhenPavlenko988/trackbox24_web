@@ -2,6 +2,7 @@ import { Boxes, Camera, ChartColumn, Coins, CreditCard, Gift, Globe, MessagesSqu
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
+import { ConfirmDialog } from '@/components/common/ConfirmDialog'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog'
@@ -44,6 +45,8 @@ export function CompanyModules({ company }: { company: CompanyResponse }) {
   const [settings, setSettings] = useState<'REFERRAL' | 'ONLINE_PAYMENTS'>()
   const configurable = (option: CompanyOption): option is 'REFERRAL' | 'ONLINE_PAYMENTS' =>
     isManager && (option === 'REFERRAL' || option === 'ONLINE_PAYMENTS')
+  // switching «Месенджери» off disconnects the company's accounts in Leads Hub: asked first
+  const [confirmMessengersOff, setConfirmMessengersOff] = useState(false)
   const prices = usePrices({ enabled: editable }).data ?? []
   const id = company.id!
   const mutations: Record<CompanyOption, Mutation> = {
@@ -106,7 +109,7 @@ export function CompanyModules({ company }: { company: CompanyResponse }) {
                   <Switch
                     checked={on[option]}
                     disabled={mutations[option].isPending || (blocked && !on[option]) || (last && on[option])}
-                    onCheckedChange={(c) => toggle(option, c)}
+                    onCheckedChange={(c) => (option === 'MESSENGERS' && !c ? setConfirmMessengersOff(true) : toggle(option, c))}
                     aria-label={t(`companies:modules.${option}.name`)}
                   />
                 ) : (
@@ -140,6 +143,19 @@ export function CompanyModules({ company }: { company: CompanyResponse }) {
           )
         })}
       </CardContent>
+      <ConfirmDialog
+        open={confirmMessengersOff}
+        onOpenChange={setConfirmMessengersOff}
+        title={t('companies:modules.MESSENGERS.offTitle')}
+        description={t('companies:modules.MESSENGERS.offText')}
+        confirmLabel={t('companies:modules.MESSENGERS.offConfirm')}
+        destructive
+        pending={mutations.MESSENGERS.isPending}
+        onConfirm={async () => {
+          await toggle('MESSENGERS', false)
+          setConfirmMessengersOff(false)
+        }}
+      />
       <Dialog open={settings != null} onOpenChange={(o) => !o && setSettings(undefined)}>
         <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-4xl">
           {settings && (
