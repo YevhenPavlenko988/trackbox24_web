@@ -2,7 +2,7 @@ import { ContactLine, LegalLayout, Operator } from './LegalLayout'
 
 export function TermsPage() {
   return (
-    <LegalLayout title="Умови використання" revision="26 жовтня 2026 р.">
+    <LegalLayout title="Умови використання" revision="8 грудня 2026 р.">
       <p>
         Ці Умови регулюють користування сервісом TrackBox24: веб-кабінетом на trackbox24.com, мобільним застосунком TrackBox24 та
         програмним інтерфейсом (далі — Сервіс). Сервіс надає <Operator /> (далі — ми, Виконавець). Користуючись Сервісом, ви

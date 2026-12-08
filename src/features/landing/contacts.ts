@@ -10,9 +10,18 @@ export const CONTACTS = {
   email: 'marinaa.prikhodko@gmail.com',
 }
 
-/** The operator as the legal documents name it; fill in the registered name before publishing. */
+/**
+ * Who stands behind the service in the legal documents: the product of Knoways, whose rights holder is a sole
+ * proprietor (ФОП) — the brand is not a legal entity, so the contract party is the ФОП.
+ */
 export const LEGAL = {
-  name: 'TrackBox24',
+  brand: 'Knoways',
+  site: 'knoways.net',
+  owner: 'ФОП Павленко Світлана Сергіївна',
+  ownerShort: 'ФОП Павленко\u00a0С.\u00a0С.',
+  /** РНОКПП (individual tax number) of the ФОП. */
+  taxId: '3154407742',
+  place: 'м. Дніпро, Україна',
   /** Mailbox for legal and data requests; when empty the documents point at the demo form instead. */
   email: CONTACTS.email,
 }

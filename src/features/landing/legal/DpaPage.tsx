@@ -2,7 +2,7 @@ import { ContactLine, LegalLayout, Operator } from './LegalLayout'
 
 export function DpaPage() {
   return (
-    <LegalLayout title="Угода про обробку даних" revision="26 жовтня 2026 р.">
+    <LegalLayout title="Угода про обробку даних" revision="8 грудня 2026 р.">
       <p>
         Ця Угода є частиною Умов використання сервісу TrackBox24 і визначає, як <Operator /> (далі — Розпорядник) обробляє
         персональні дані від імені компанії-перевізника (далі — Володілець), яка користується Сервісом.
