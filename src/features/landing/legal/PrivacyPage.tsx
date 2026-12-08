@@ -2,7 +2,7 @@ import { ContactLine, LegalLayout, Operator } from './LegalLayout'
 
 export function PrivacyPage() {
   return (
-    <LegalLayout title="Політика конфіденційності" revision="26 жовтня 2026 р.">
+    <LegalLayout title="Політика конфіденційності" revision="8 грудня 2026 р.">
       <p>
         Ця Політика пояснює, які дані збирає сервіс TrackBox24 (сайт trackbox24.com, веб-кабінет, мобільний застосунок), навіщо
         і як довго їх зберігає. Володілець даних щодо сайту та облікових записів — <Operator /> (далі — ми).
@@ -112,7 +112,7 @@ export function PrivacyPage() {
 
       <h2>10. Контакти</h2>
       <p>
-        <Operator />, <ContactLine />.
+        Запити щодо персональних даних: <ContactLine />.
       </p>
     </LegalLayout>
   )

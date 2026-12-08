@@ -31,7 +31,13 @@ export function LegalLayout({ title, revision, children }: { title: string; revi
       <main className="mx-auto w-full max-w-3xl px-4 py-10 sm:px-6 sm:py-14">
         <h1 className="text-3xl font-bold tracking-tight sm:text-4xl">{title}</h1>
         <p className="mt-2 text-sm text-navy/60">Редакція від {revision}</p>
-        <article className="mt-8">{children}</article>
+        <article className="mt-8">
+          {children}
+          <h2>Правовласник</h2>
+          <p>
+            <Owner />
+          </p>
+        </article>
       </main>
       <footer className="border-t border-navy/10 py-8 text-sm text-navy/70">
         <div className="mx-auto flex w-full max-w-3xl flex-col gap-3 px-4 sm:flex-row sm:items-center sm:justify-between sm:px-6">
@@ -42,16 +48,40 @@ export function LegalLayout({ title, revision, children }: { title: string; revi
               </Link>
             ))}
           </nav>
-          <span>{LEGAL.name}</span>
+          <span className="whitespace-nowrap">
+            {LEGAL.brand} · {LEGAL.ownerShort}
+          </span>
         </div>
       </footer>
     </div>
   )
 }
 
-/** The service operator as the documents name it. */
+/** The service operator as the documents name it in their running text. */
 export function Operator() {
-  return <>{LEGAL.name}</>
+  return (
+    <>
+      {LEGAL.owner}, що працює під брендом {LEGAL.brand} (<KnowaysLink />)
+    </>
+  )
+}
+
+/** The full line on every document: the brand, the rights holder and the details that identify them. */
+export function Owner() {
+  return (
+    <>
+      TrackBox24 — продукт {LEGAL.brand} (<KnowaysLink />). Правовласник сервісу — {LEGAL.owner}, РНОКПП {LEGAL.taxId},{' '}
+      {LEGAL.place}.
+    </>
+  )
+}
+
+function KnowaysLink() {
+  return (
+    <a href={`https://${LEGAL.site}`} className="text-brand hover:underline" target="_blank" rel="noopener">
+      {LEGAL.site}
+    </a>
+  )
 }
 
 /** Contact line for the documents: the e-mail when set, otherwise the demo form on the front page. */
