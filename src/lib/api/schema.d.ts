@@ -6524,6 +6524,13 @@ export interface components {
              * @description SENDING: коли наступна спроба
              */
             nextAttemptAt?: string;
+            /**
+             * @description Реакція клієнта на це повідомлення (емодзі); немає, якщо реакції немає
+             * @example ❤️
+             */
+            clientReaction?: string;
+            /** @description Реакція сторінки (поставлена в застосунку Instagram чи Messenger) */
+            pageReaction?: string;
         };
         InboxLinkParcelRequest: {
             /**

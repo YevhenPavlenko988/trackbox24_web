@@ -156,6 +156,7 @@ export function MessageBubble({
           {sending && <Clock className="size-3" aria-label={t('delivery.SENDING')} />}
         </p>
       </div>
+      <Reactions message={message} out={out} />
       {sending && (
         <p className="mt-1 max-w-[85%] text-right text-xs text-muted-foreground">
           {message.error
@@ -175,6 +176,31 @@ export function MessageBubble({
           )}
         </div>
       )}
+    </div>
+  )
+}
+
+/** Reactions to a message, as in the messenger: under the bubble's edge — the client's and the Page's own. */
+function Reactions({ message, out }: { message: InboxMessageResponse; out: boolean }) {
+  const { t } = useTranslation('inbox')
+  const items = [
+    message.clientReaction && { emoji: message.clientReaction, label: t('conversation.clientReaction', { emoji: message.clientReaction }) },
+    message.pageReaction && { emoji: message.pageReaction, label: t('conversation.pageReaction', { emoji: message.pageReaction }) },
+  ].filter((r): r is { emoji: string; label: string } => !!r)
+  if (!items.length) return null
+  return (
+    <div className={cn('relative z-10 -mt-2 flex gap-1', out ? 'mr-2' : 'ml-2')} data-testid="reactions">
+      {items.map((r) => (
+        <span
+          key={r.label}
+          role="img"
+          aria-label={r.label}
+          title={r.label}
+          className="rounded-full border bg-background px-1.5 py-0.5 text-sm leading-none shadow-xs"
+        >
+          {r.emoji}
+        </span>
+      ))}
     </div>
   )
 }
