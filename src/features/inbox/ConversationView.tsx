@@ -17,6 +17,7 @@ import type { ConversationResponse, InboxStatus } from '@/lib/api/types'
 import { formatPhone } from '@/lib/format'
 import { NotFoundPage } from '@/routes/ErrorPages'
 import { contactTitle, INBOX_STATUSES, shortTime } from './inbox'
+import { EmojiPicker } from './EmojiPicker'
 import { InboxStatusBadge, MessageBubble } from './parts'
 import { useAssignConversation, useConversation, useInboxTeam, useReply, useResend, useSetInboxStatus } from './queries'
 
@@ -259,6 +260,24 @@ function ReplyBox({ id }: { id: number }) {
   const reply = useReply(id)
   const [text, setText] = useState('')
   const [error, setError] = useState<string>()
+  const box = useRef<HTMLTextAreaElement>(null)
+  // Where the caret was: the emoji grid takes the focus, the textarea keeps its selection
+  const caret = useRef<{ start: number; end: number } | null>(null)
+
+  const insertEmoji = (emoji: string) => {
+    const el = box.current
+    const { start, end } = caret.current ?? { start: text.length, end: text.length }
+    if (text.length - (end - start) + emoji.length > MAX_REPLY) return
+    const next = text.slice(0, start) + emoji + text.slice(end)
+    const at = start + emoji.length
+    setText(next)
+    caret.current = { start: at, end: at }
+    requestAnimationFrame(() => el?.setSelectionRange(at, at))
+  }
+  const rememberCaret = () => {
+    const el = box.current
+    if (el) caret.current = { start: el.selectionStart, end: el.selectionEnd }
+  }
 
   const send = async () => {
     const value = text.trim()
@@ -286,12 +305,18 @@ function ReplyBox({ id }: { id: number }) {
         </Alert>
       )}
       <Textarea
+        ref={box}
         value={text}
+        onSelect={rememberCaret}
+        onBlur={rememberCaret}
         rows={3}
         maxLength={MAX_REPLY}
         placeholder={t('reply.placeholder')}
         aria-label={t('reply.placeholder')}
-        onChange={(e) => setText(e.target.value)}
+        onChange={(e) => {
+          setText(e.target.value)
+          caret.current = { start: e.target.selectionStart, end: e.target.selectionEnd }
+        }}
         onKeyDown={(e) => {
           if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) {
             e.preventDefault()
@@ -300,7 +325,10 @@ function ReplyBox({ id }: { id: number }) {
         }}
       />
       <div className="flex items-center justify-between gap-2">
-        <span className="text-xs text-muted-foreground">{t('reply.limit', { count: text.length })}</span>
+        <div className="flex items-center gap-2">
+          <EmojiPicker onPick={insertEmoji} disabled={reply.isPending} />
+          <span className="text-xs text-muted-foreground">{t('reply.limit', { count: text.length })}</span>
+        </div>
         <Button type="button" onClick={() => void send()} disabled={!text.trim() || reply.isPending}>
           <Send />
           {t('reply.send')}
