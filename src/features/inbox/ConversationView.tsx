@@ -160,6 +160,7 @@ export function ConversationView({ id, backTo }: { id: number; backTo: string })
           <MessageBubble
             key={m.id}
             message={m}
+            source={c.source}
             time={shortTime(m.sentAt)}
             onResend={canAct ? (messageId) => resend.mutate(messageId, { onError: showApiError }) : undefined}
             resending={resend.isPending}
