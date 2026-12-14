@@ -2376,6 +2376,28 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/inbox/messages/{messageId}/reaction": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Реакція на повідомлення клієнта
+         * @description MANAGER або REPRESENTATIVE. Реакція (емодзі) одразу йде клієнту в той самий месенджер через Leads Hub і
+         *     показується на повідомленні як `pageReaction`; `emoji: null` чи порожньо — зняти. Instagram приймає лише ❤️ —
+         *     інше Leads Hub відхиляє (409 з його текстом). Лише на повідомлення клієнта, інакше 400.
+         */
+        put: operations["react"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/inbox/messages/{messageId}/resend": {
         parameters: {
             query?: never;
@@ -9164,6 +9186,13 @@ export interface components {
              * @example HTTP connect timed out
              */
             lastError?: string;
+        };
+        InboxReactionRequest: {
+            /**
+             * @description Емодзі; null або порожньо — зняти реакцію. Instagram приймає лише ❤️
+             * @example 👍
+             */
+            emoji?: string;
         };
         InboxReplyRequest: {
             /**
@@ -26794,6 +26823,41 @@ export interface operations {
                      *       "instance": "/api/loaders/{id}/restore"
                      *     }
                      */
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    react: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                messageId: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["InboxReactionRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["InboxMessageResponse"];
+                };
+            };
+            /** @description Невалідний запит або дія недоступна в поточному стані */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
                     "application/problem+json": components["schemas"]["Problem"];
                 };
             };
