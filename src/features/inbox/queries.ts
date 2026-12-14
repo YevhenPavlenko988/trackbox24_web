@@ -3,6 +3,7 @@ import { api } from '@/lib/api/client'
 import { normalizePage } from '@/lib/api/page'
 import { unwrap } from '@/lib/api/problem'
 import type { InboxStatus } from '@/lib/api/types'
+import { useInboxLiveConnected } from './live'
 
 export const inboxKeys = {
   all: ['inbox'] as const,
@@ -15,11 +16,14 @@ export const inboxKeys = {
 
 export type InboxListParams = { status?: InboxStatus[]; mine?: boolean; unreadFirst?: boolean; page?: number; size?: number }
 
-// «Вхідні» is a live view: while the tab is open it asks again every few seconds, and at once when the tab comes back.
-const LIVE = 5_000
+// While the server's event stream is open, changes arrive by themselves and polling is only a fallback; without it the
+// page asks again every few seconds. Either way it asks at once when the tab comes back.
+const POLL = 5_000
+const FALLBACK = 60_000
 
-/** The conversations, unread first; refreshed every few seconds so new messages appear without a reload. */
+/** The conversations, unread first; new messages appear without a reload (see live.ts). */
 export function useConversations(params: InboxListParams, enabled = true) {
+  const live = useInboxLiveConnected()
   return useQuery({
     queryKey: inboxKeys.list(params),
     queryFn: async () =>
@@ -32,18 +36,19 @@ export function useConversations(params: InboxListParams, enabled = true) {
       ),
     placeholderData: keepPreviousData,
     enabled,
-    refetchInterval: LIVE,
+    refetchInterval: live ? FALLBACK : POLL,
     refetchOnWindowFocus: 'always',
   })
 }
 
 /** Conversations with unread messages, for the counter in the menu. */
 export function useInboxUnread(enabled: boolean) {
+  const live = useInboxLiveConnected()
   return useQuery({
     queryKey: inboxKeys.unread,
     queryFn: () => unwrap<{ conversations?: number }>(api.GET('/api/inbox/unread-count')),
     enabled,
-    refetchInterval: 15_000,
+    refetchInterval: live ? FALLBACK : 15_000,
     refetchOnWindowFocus: 'always',
   })
 }
@@ -51,6 +56,7 @@ export function useInboxUnread(enabled: boolean) {
 /** One conversation with its messages; opening it marks it read (for a manager or representative). */
 export function useConversation(id: number | undefined) {
   const queryClient = useQueryClient()
+  const live = useInboxLiveConnected()
   return useQuery({
     queryKey: inboxKeys.detail(id ?? 0),
     queryFn: async () => {
@@ -61,7 +67,7 @@ export function useConversation(id: number | undefined) {
     },
     enabled: id != null,
     // a new client message, or whether a reply on its way went
-    refetchInterval: LIVE,
+    refetchInterval: live ? FALLBACK : POLL,
     refetchOnWindowFocus: 'always',
   })
 }
