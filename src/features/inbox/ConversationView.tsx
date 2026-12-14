@@ -1,4 +1,4 @@
-import { ArrowLeft, Boxes, CircleAlert, Package, Phone, Send } from 'lucide-react'
+import { ArrowLeft, Boxes, CircleAlert, Package, Phone, Send, X } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router'
@@ -13,10 +13,10 @@ import { useAccess } from '@/features/auth/access'
 import { ChannelIcon } from '@/features/channels/channel'
 import { useCurrentCompany } from '@/features/companies/queries'
 import { isApiError, showApiError } from '@/lib/api/problem'
-import type { ConversationResponse, InboxStatus } from '@/lib/api/types'
+import type { ConversationResponse, InboxMessageResponse, InboxStatus } from '@/lib/api/types'
 import { formatPhone } from '@/lib/format'
 import { NotFoundPage } from '@/routes/ErrorPages'
-import { contactTitle, INBOX_STATUSES, shortTime } from './inbox'
+import { contactTitle, INBOX_STATUSES, quoteText, shortTime } from './inbox'
 import { EmojiPicker } from './EmojiPicker'
 import { InboxStatusBadge, MessageBubble } from './parts'
 import { useAssignConversation, useConversation, useInboxTeam, useReact, useReply, useResend, useSetInboxStatus } from './queries'
@@ -35,6 +35,9 @@ export function ConversationView({ id, backTo }: { id: number; backTo: string })
   const assign = useAssignConversation(id)
   const resend = useResend(id)
   const react = useReact(id)
+  // the client's message the next reply quotes; kept with its conversation, so another one starts without
+  const [quote, setQuote] = useState<{ conversation: number; message: InboxMessageResponse } | null>(null)
+  const quoting = quote?.conversation === id ? quote.message : null
   const feed = useRef<HTMLDivElement>(null)
   // whether the operator is at the newest message: then a new one, or a resize, keeps them there
   const atBottom = useRef(true)
@@ -167,6 +170,7 @@ export function ConversationView({ id, backTo }: { id: number; backTo: string })
             resending={resend.isPending}
             onReact={canAct && !c.lead ? (messageId, emoji) => react.mutate({ messageId, emoji }, { onError: showApiError }) : undefined}
             reacting={react.isPending}
+            onQuote={canAct && !c.lead ? (message) => setQuote({ conversation: id, message }) : undefined}
           />
         ))}
       </CardContent>
@@ -183,7 +187,7 @@ export function ConversationView({ id, backTo }: { id: number; backTo: string })
             )}
           </p>
         ) : canAct ? (
-          <ReplyBox key={id} id={id} />
+          <ReplyBox key={id} id={id} quoting={quoting} onClearQuote={() => setQuote(null)} />
         ) : (
           <p className="text-sm text-muted-foreground">{t('inbox:conversation.readOnly')}</p>
         )}
@@ -282,7 +286,15 @@ function MakeActions({ conversation: c }: { conversation: ConversationResponse }
   )
 }
 
-function ReplyBox({ id }: { id: number }) {
+function ReplyBox({
+  id,
+  quoting,
+  onClearQuote,
+}: {
+  id: number
+  quoting: InboxMessageResponse | null
+  onClearQuote: () => void
+}) {
   const { t } = useTranslation('inbox')
   const reply = useReply(id)
   const [text, setText] = useState('')
@@ -311,8 +323,9 @@ function ReplyBox({ id }: { id: number }) {
     if (!value || reply.isPending) return
     setError(undefined)
     try {
-      await reply.mutateAsync(value)
+      await reply.mutateAsync({ text: value, replyToMessageId: quoting?.id })
       setText('')
+      onClearQuote()
     } catch (e) {
       // Leads Hub's refusal (the 24-hour window of Meta and the like) stays in sight above the box
       if (isApiError(e) && (e.status === 409 || e.status === 400 || e.status === 502 || e.status === 503)) setError(e.detail ?? e.title)
@@ -330,6 +343,17 @@ function ReplyBox({ id }: { id: number }) {
             <span className="block text-xs">{t('reply.windowHint')}</span>
           </AlertDescription>
         </Alert>
+      )}
+      {quoting && (
+        <div className="flex items-start gap-2 rounded-md border-l-2 border-primary/60 bg-muted px-2.5 py-1.5 text-xs" data-testid="quoting">
+          <div className="min-w-0 flex-1">
+            <span className="font-medium">{t('reply.quoting')}</span>
+            <span className="line-clamp-2 break-words text-muted-foreground">{quoteText({ text: quoting.text, attachments: (quoting.attachments?.length ?? 0) > 0 }, t('conversation.quoteAttachment'))}</span>
+          </div>
+          <Button type="button" size="icon-xs" variant="ghost" aria-label={t('reply.cancelQuote')} title={t('reply.cancelQuote')} onClick={onClearQuote}>
+            <X />
+          </Button>
+        </div>
       )}
       <Textarea
         ref={box}

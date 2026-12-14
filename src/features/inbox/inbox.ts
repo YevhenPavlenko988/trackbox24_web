@@ -20,3 +20,8 @@ export function shortTime(iso?: string): string {
   const d = parseISO(iso)
   return format(d, isToday(d) ? 'HH:mm' : 'dd.MM HH:mm', { locale: uk })
 }
+
+/** A quoted message in one line: its text, or that it is an attachment. */
+export function quoteText(q: { text?: string; attachments?: boolean }, attachment: string) {
+  return q.text || (q.attachments ? `📎 ${attachment}` : '…')
+}

@@ -6553,6 +6553,20 @@ export interface components {
             clientReaction?: string;
             /** @description Реакція сторінки (поставлена в застосунку Instagram чи Messenger) */
             pageReaction?: string;
+            replyTo?: components["schemas"]["Quote"];
+            /** @description Відповідь клієнта на історію в Instagram: посилання на історію (діє до доби) */
+            replyToStoryUrl?: string;
+        };
+        /** @description Цитата: повідомлення цієї розмови, на яке це відповідає */
+        Quote: {
+            /** Format: int64 */
+            id?: number;
+            /** @enum {string} */
+            direction?: "IN" | "OUT";
+            /** @description Початок тексту (до 200 символів); без тексту — немає */
+            text?: string;
+            /** @description Є вкладення (фото, файл…) */
+            attachments?: boolean;
         };
         InboxLinkParcelRequest: {
             /**
@@ -9200,6 +9214,11 @@ export interface components {
              * @example Добрий день! Так, їдемо 12 грудня.
              */
             text: string;
+            /**
+             * Format: int64
+             * @description Повідомлення клієнта, на яке відповідаємо з цитатою (клієнт побачить, на що відповідь); немає — без цитати, на останнє
+             */
+            replyToMessageId?: number;
         };
         InvoiceResponse: {
             /**
