@@ -1,5 +1,6 @@
 import { cn } from 'cn'
 import { Inbox, MessagesSquare, Settings } from 'lucide-react'
+import { useLayoutEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { NavLink, useLocation, useParams } from 'react-router'
 import { Pagination } from '@/components/common/Pagination'
@@ -39,6 +40,7 @@ export function InboxPage() {
   const moduleOn = company.data?.messengersEnabled === true
   const list = useConversations({ status: statuses, mine: filter === 'mine', unreadFirst, page, size }, moduleOn)
   const { search } = useLocation()
+  const [fill, height] = useFillViewport<HTMLDivElement>()
 
   if (company.data && !moduleOn) {
     return (
@@ -70,8 +72,8 @@ export function InboxPage() {
           </>
         }
       />
-      <div className="grid min-h-[calc(100svh-12rem)] gap-4 lg:grid-cols-[minmax(18rem,24rem)_1fr]">
-        <section className={cn('flex min-w-0 flex-col gap-3', selectedId != null && 'hidden lg:flex')}>
+      <div ref={fill} style={{ height }} className="grid gap-4 lg:grid-cols-[minmax(18rem,24rem)_1fr]">
+        <section className={cn('flex min-h-0 min-w-0 flex-col gap-3 overflow-y-auto', selectedId != null && 'hidden lg:flex')}>
           <div className="flex flex-wrap items-center justify-between gap-2">
             <Tabs value={filter} onValueChange={(v) => set({ filter: v === 'active' ? undefined : String(v) })}>
               <TabsList className="flex-wrap">
@@ -108,7 +110,7 @@ export function InboxPage() {
           )}
           {list.data && <Pagination page={list.data} onPageChange={setPage} onSizeChange={setSize} />}
         </section>
-        <section className={cn('min-w-0', selectedId == null && 'hidden lg:block')}>
+        <section className={cn('min-h-0 min-w-0', selectedId == null && 'hidden lg:block')}>
           {selectedId != null ? (
             <ConversationView id={selectedId} backTo={`/inbox${search}`} />
           ) : (
@@ -159,3 +161,34 @@ function ConversationRow({ conversation: c, active, search }: { conversation: Co
   )
 }
 
+
+// The bottom padding of <main> (p-6)
+const MAIN_PADDING = 24
+// Below this the page scrolls instead: a phone held sideways, a very small window
+const MIN_HEIGHT = 420
+
+/**
+ * The height from the element's top to the bottom of the window: the list and the conversation fit the screen, the
+ * reply box stays in sight, and only the messages scroll. Measured, as the headers above wrap on narrow screens.
+ */
+function useFillViewport<T extends HTMLElement>() {
+  const ref = useRef<T>(null)
+  const [height, setHeight] = useState<number>()
+  useLayoutEffect(() => {
+    const el = ref.current
+    if (!el) return
+    const update = () => {
+      const top = el.getBoundingClientRect().top + window.scrollY
+      setHeight(Math.max(Math.floor(window.innerHeight - top - MAIN_PADDING), MIN_HEIGHT))
+    }
+    update()
+    const observer = new ResizeObserver(update)
+    if (el.parentElement) observer.observe(el.parentElement)
+    window.addEventListener('resize', update)
+    return () => {
+      observer.disconnect()
+      window.removeEventListener('resize', update)
+    }
+  }, [])
+  return [ref, height] as const
+}

@@ -15,7 +15,10 @@ export const inboxKeys = {
 
 export type InboxListParams = { status?: InboxStatus[]; mine?: boolean; unreadFirst?: boolean; page?: number; size?: number }
 
-/** The conversations, unread first; refreshed every 30 s so new messages appear without a reload. */
+// «Вхідні» is a live view: while the tab is open it asks again every few seconds, and at once when the tab comes back.
+const LIVE = 5_000
+
+/** The conversations, unread first; refreshed every few seconds so new messages appear without a reload. */
 export function useConversations(params: InboxListParams, enabled = true) {
   return useQuery({
     queryKey: inboxKeys.list(params),
@@ -29,7 +32,8 @@ export function useConversations(params: InboxListParams, enabled = true) {
       ),
     placeholderData: keepPreviousData,
     enabled,
-    refetchInterval: 30_000,
+    refetchInterval: LIVE,
+    refetchOnWindowFocus: 'always',
   })
 }
 
@@ -39,7 +43,8 @@ export function useInboxUnread(enabled: boolean) {
     queryKey: inboxKeys.unread,
     queryFn: () => unwrap<{ conversations?: number }>(api.GET('/api/inbox/unread-count')),
     enabled,
-    refetchInterval: 30_000,
+    refetchInterval: 15_000,
+    refetchOnWindowFocus: 'always',
   })
 }
 
@@ -55,8 +60,9 @@ export function useConversation(id: number | undefined) {
       return data
     },
     enabled: id != null,
-    // a reply on its way: look again soon to show whether it went
-    refetchInterval: (query) => (query.state.data?.messages?.some((m) => m.status === 'SENDING') ? 5_000 : 15_000),
+    // a new client message, or whether a reply on its way went
+    refetchInterval: LIVE,
+    refetchOnWindowFocus: 'always',
   })
 }
 
