@@ -1,9 +1,10 @@
 import { cn } from 'cn'
-import { Check, CircleAlert, Clock, FileText, Paperclip, RotateCw } from 'lucide-react'
+import { Check, CircleAlert, Clock, FileText, Paperclip, RotateCw, SmilePlus } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
+import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
 import { getViewCompanyId } from '@/features/auth/companyView'
 import { getToken } from '@/features/auth/token'
 import type { InboxMessageResponse, InboxStatus } from '@/lib/api/types'
@@ -121,6 +122,8 @@ export function MessageBubble({
   time,
   onResend,
   resending,
+  onReact,
+  reacting,
   source,
 }: {
   message: InboxMessageResponse
@@ -129,6 +132,9 @@ export function MessageBubble({
   source?: string
   onResend?: (id: number) => void
   resending?: boolean
+  /** Our reaction to a client's message (null takes it back); none — no reaction button */
+  onReact?: (messageId: number, emoji: string | null) => void
+  reacting?: boolean
 }) {
   const { t } = useTranslation('inbox')
   const out = message.direction === 'OUT'
@@ -136,6 +142,7 @@ export function MessageBubble({
   const sending = out && message.status === 'SENDING'
   return (
     <div className={cn('flex flex-col', out ? 'items-end' : 'items-start')} data-testid={out ? `reply-${message.status ?? 'SENT'}` : undefined}>
+      <div className={cn('group flex w-full items-center gap-1', out ? 'justify-end' : 'justify-start')}>
       <div
         className={cn(
           'max-w-[85%] rounded-2xl px-3.5 py-2 text-sm shadow-xs',
@@ -155,6 +162,15 @@ export function MessageBubble({
           {out && message.status === 'SENT' && <Check className="size-3" aria-label={t('delivery.SENT')} />}
           {sending && <Clock className="size-3" aria-label={t('delivery.SENDING')} />}
         </p>
+      </div>
+      {!out && onReact && message.id != null && (
+        <ReactButton
+          current={message.pageReaction}
+          instagram={source === 'instagram'}
+          disabled={reacting}
+          onReact={(emoji) => onReact(message.id!, emoji)}
+        />
+      )}
       </div>
       <Reactions message={message} out={out} />
       {sending && (
@@ -177,6 +193,82 @@ export function MessageBubble({
         </div>
       )}
     </div>
+  )
+}
+
+/** What the manager can react with; Instagram takes only a heart. */
+const REACTIONS = ['👍', '❤️', '😂', '😮', '😢', '🙏']
+const HEART = '❤️'
+
+/**
+ * Our reaction to a client's message: shown on hover beside the bubble. Instagram — one heart to toggle; others — a
+ * choice of emoji, the current one takes it back.
+ */
+function ReactButton({
+  current,
+  instagram,
+  disabled,
+  onReact,
+}: {
+  current?: string
+  instagram: boolean
+  disabled?: boolean
+  onReact: (emoji: string | null) => void
+}) {
+  const { t } = useTranslation('inbox')
+  const hidden = 'opacity-0 transition-opacity group-hover:opacity-100 focus-visible:opacity-100 data-[popup-open]:opacity-100 [@media(hover:none)]:opacity-100'
+  if (instagram) {
+    const on = !!current
+    return (
+      <Button
+        type="button"
+        size="icon-xs"
+        variant="ghost"
+        className={cn(hidden, on && 'opacity-100')}
+        disabled={disabled}
+        aria-pressed={on}
+        aria-label={on ? t('conversation.unreact') : t('conversation.react')}
+        title={on ? t('conversation.unreact') : t('conversation.react')}
+        onClick={() => onReact(on ? null : HEART)}
+      >
+        {on ? HEART : <SmilePlus />}
+      </Button>
+    )
+  }
+  return (
+    <Popover>
+      <PopoverTrigger
+        render={
+          <Button
+            type="button"
+            size="icon-xs"
+            variant="ghost"
+            className={hidden}
+            disabled={disabled}
+            aria-label={t('conversation.react')}
+            title={t('conversation.react')}
+          />
+        }
+      >
+        <SmilePlus />
+      </PopoverTrigger>
+      <PopoverContent side="top" className="w-auto flex-row gap-1 p-1.5">
+        {REACTIONS.map((emoji) => (
+          <Button
+            key={emoji}
+            type="button"
+            size="icon-sm"
+            variant={current === emoji ? 'secondary' : 'ghost'}
+            className="text-lg"
+            aria-pressed={current === emoji}
+            aria-label={current === emoji ? t('conversation.unreact') : emoji}
+            onClick={() => onReact(current === emoji ? null : emoji)}
+          >
+            {emoji}
+          </Button>
+        ))}
+      </PopoverContent>
+    </Popover>
   )
 }
 

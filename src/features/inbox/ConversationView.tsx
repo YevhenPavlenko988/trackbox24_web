@@ -19,7 +19,7 @@ import { NotFoundPage } from '@/routes/ErrorPages'
 import { contactTitle, INBOX_STATUSES, shortTime } from './inbox'
 import { EmojiPicker } from './EmojiPicker'
 import { InboxStatusBadge, MessageBubble } from './parts'
-import { useAssignConversation, useConversation, useInboxTeam, useReply, useResend, useSetInboxStatus } from './queries'
+import { useAssignConversation, useConversation, useInboxTeam, useReact, useReply, useResend, useSetInboxStatus } from './queries'
 
 const MAX_REPLY = 1000
 const NOBODY = '__nobody__'
@@ -34,6 +34,7 @@ export function ConversationView({ id, backTo }: { id: number; backTo: string })
   const setStatus = useSetInboxStatus(id)
   const assign = useAssignConversation(id)
   const resend = useResend(id)
+  const react = useReact(id)
   const feed = useRef<HTMLDivElement>(null)
   // whether the operator is at the newest message: then a new one, or a resize, keeps them there
   const atBottom = useRef(true)
@@ -164,6 +165,8 @@ export function ConversationView({ id, backTo }: { id: number; backTo: string })
             time={shortTime(m.sentAt)}
             onResend={canAct ? (messageId) => resend.mutate(messageId, { onError: showApiError }) : undefined}
             resending={resend.isPending}
+            onReact={canAct && !c.lead ? (messageId, emoji) => react.mutate({ messageId, emoji }, { onError: showApiError }) : undefined}
+            reacting={react.isPending}
           />
         ))}
       </CardContent>

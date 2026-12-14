@@ -110,6 +110,16 @@ export function useResend(id: number) {
   })
 }
 
+/** Our reaction to a client's message (null takes it back): goes to the client at once. */
+export function useReact(id: number) {
+  const invalidate = useInvalidateConversation(id)
+  return useMutation({
+    mutationFn: ({ messageId, emoji }: { messageId: number; emoji: string | null }) =>
+      unwrap(api.PUT('/api/inbox/messages/{messageId}/reaction', { params: { path: { messageId } }, body: { emoji: emoji ?? undefined } })),
+    onSuccess: invalidate,
+  })
+}
+
 export function useSetInboxStatus(id: number) {
   const invalidate = useInvalidateConversation(id)
   return useMutation({

@@ -47,6 +47,8 @@
     "fromInstagram": "З Instagram",
     "clientReaction": "Реакція клієнта: {{emoji}}",
     "pageReaction": "Ваша реакція: {{emoji}}",
+    "react": "Поставити реакцію",
+    "unreact": "Прибрати реакцію",
     "move": "Оформити переїзд",
     "moveLinked": "Переїзд {{code}}",
     "parcel": "Оформити посилку",
