@@ -33,12 +33,29 @@ export function ConversationView({ id, backTo }: { id: number; backTo: string })
   const setStatus = useSetInboxStatus(id)
   const assign = useAssignConversation(id)
   const resend = useResend(id)
-  const bottom = useRef<HTMLDivElement>(null)
+  const feed = useRef<HTMLDivElement>(null)
+  // whether the operator is at the newest message: then a new one, or a resize, keeps them there
+  const atBottom = useRef(true)
   const count = query.data?.messages?.length ?? 0
+  const loaded = query.data != null
 
   useEffect(() => {
-    bottom.current?.scrollIntoView({ block: 'end' })
-  }, [id, count])
+    const el = feed.current
+    if (!el) return
+    el.scrollTop = el.scrollHeight
+    atBottom.current = true
+  }, [id, count, loaded])
+
+  useEffect(() => {
+    const el = feed.current
+    if (!el) return
+    // the page measures its height after this view first renders, and the reply box grows: stay at the bottom
+    const observer = new ResizeObserver(() => {
+      if (atBottom.current) el.scrollTop = el.scrollHeight
+    })
+    observer.observe(el)
+    return () => observer.disconnect()
+  }, [loaded])
 
   if (query.isPending) return <Skeleton className="h-96 w-full" />
   if (query.isError || !query.data) return <NotFoundPage />
@@ -64,7 +81,7 @@ export function ConversationView({ id, backTo }: { id: number; backTo: string })
 
   return (
     <Card className="flex h-full flex-col gap-0 py-0">
-      <CardHeader className="flex flex-col gap-3 border-b py-4">
+      <CardHeader className="flex shrink-0 flex-col gap-3 border-b py-4">
         <div className="flex w-full items-start gap-3">
           <LinkButton variant="ghost" size="icon" className="lg:hidden" to={backTo} aria-label={t('inbox:conversation.back')}>
             <ArrowLeft />
@@ -128,7 +145,14 @@ export function ConversationView({ id, backTo }: { id: number; backTo: string })
         </div>
       </CardHeader>
 
-      <CardContent className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto bg-muted/30 py-4" style={{ maxHeight: 'calc(100svh - 22rem)' }}>
+      <CardContent
+        ref={feed}
+        onScroll={(e) => {
+          const el = e.currentTarget
+          atBottom.current = el.scrollHeight - el.scrollTop - el.clientHeight < 40
+        }}
+        className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto bg-muted/30 py-4"
+      >
         {/* a lead is its form: the answers in a card, not repeated as a message */}
         {c.lead && <LeadFields conversation={c} />}
         {(c.lead ? (c.messages ?? []).filter((m) => m.direction === 'OUT') : (c.messages ?? [])).map((m) => (
@@ -140,10 +164,9 @@ export function ConversationView({ id, backTo }: { id: number; backTo: string })
             resending={resend.isPending}
           />
         ))}
-        <div ref={bottom} />
       </CardContent>
 
-      <div className="border-t p-4">
+      <div className="shrink-0 border-t p-4">
         {c.lead ? (
           <p className="flex items-center gap-2 text-sm text-muted-foreground">
             <Phone className="size-4" />
