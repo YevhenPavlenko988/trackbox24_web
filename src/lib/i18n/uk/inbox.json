@@ -45,6 +45,8 @@
     "you": "Ви",
     "fromPage": "З Messenger",
     "fromInstagram": "З Instagram",
+    "clientReaction": "Реакція клієнта: {{emoji}}",
+    "pageReaction": "Ваша реакція: {{emoji}}",
     "move": "Оформити переїзд",
     "moveLinked": "Переїзд {{code}}",
     "parcel": "Оформити посилку",
