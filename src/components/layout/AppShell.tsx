@@ -19,6 +19,7 @@ import {
   SidebarTrigger,
 } from '@/components/ui/sidebar'
 import { useAccess, type Access } from '@/features/auth/access'
+import { useInboxLive } from '@/features/inbox/live'
 import { useInboxUnread } from '@/features/inbox/queries'
 import { useClaimedCount } from '@/features/payments/queries'
 import { ChangePasswordDialog } from '@/features/auth/ChangePasswordDialog'
@@ -82,7 +83,9 @@ export function AppShell() {
   const claimed = useClaimedCount(access.hasCompanyAccess && access.canSeeMoney && company.data?.onlinePaymentsEnabled === true).data
   const claimedOf = (to: string) => (to === '/parcels' ? (claimed?.parcels ?? 0) : to === '/moves' ? (claimed?.moves ?? 0) : 0)
   // «Вхідні»: conversations with messages nobody has read yet
-  const unread = useInboxUnread(access.canUseInbox && company.data?.messengersEnabled === true).data?.conversations ?? 0
+  const inboxOn = access.canUseInbox && company.data?.messengersEnabled === true
+  useInboxLive(inboxOn)
+  const unread = useInboxUnread(inboxOn).data?.conversations ?? 0
   const fullName = [user?.firstName, user?.lastName].filter(Boolean).join(' ') || user?.email
 
   const exitCompanyMode = () => {
