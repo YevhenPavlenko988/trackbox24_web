@@ -145,7 +145,7 @@ export function MessageBubble({
         <Attachments message={message} />
         <p className={cn('mt-1 flex items-center justify-end gap-1 text-[11px]', out ? 'text-primary-foreground/70' : 'justify-start text-muted-foreground')}>
           <span>
-            {out && (message.sentByName || t('conversation.you'))}
+            {out && (message.sentByName || (message.sentById == null ? t('conversation.fromPage') : t('conversation.you')))}
             {out && ' · '}
             {time}
           </span>
