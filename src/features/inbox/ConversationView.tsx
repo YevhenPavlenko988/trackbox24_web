@@ -304,6 +304,15 @@ function ReplyBox({
   // Where the caret was: the emoji grid takes the focus, the textarea keeps its selection
   const caret = useRef<{ start: number; end: number } | null>(null)
 
+  // «Відповісти з цитатою»: straight to typing, the caret at the end of what is written
+  const quotingId = quoting?.id
+  useEffect(() => {
+    const el = box.current
+    if (quotingId == null || !el) return
+    el.focus()
+    el.setSelectionRange(el.value.length, el.value.length)
+  }, [quotingId])
+
   const insertEmoji = (emoji: string) => {
     const el = box.current
     const { start, end } = caret.current ?? { start: text.length, end: text.length }
