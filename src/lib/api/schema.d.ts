@@ -6489,6 +6489,11 @@ export interface components {
              */
             unreadCount?: number;
             /**
+             * Format: date-time
+             * @description Клієнт прочитав наші повідомлення, надіслані до цього часу
+             */
+            clientReadAt?: string;
+            /**
              * Format: int64
              * @description Переїзд (чи посилка), оформлений із розмови
              */
