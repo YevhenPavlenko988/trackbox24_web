@@ -46,7 +46,7 @@ export function useInboxUnread(enabled: boolean) {
   const live = useInboxLiveConnected()
   return useQuery({
     queryKey: inboxKeys.unread,
-    queryFn: () => unwrap<{ conversations?: number }>(api.GET('/api/inbox/unread-count')),
+    queryFn: () => unwrap<{ conversations?: number; messages?: number }>(api.GET('/api/inbox/unread-count')),
     enabled,
     refetchInterval: live ? FALLBACK : 15_000,
     refetchOnWindowFocus: 'always',
