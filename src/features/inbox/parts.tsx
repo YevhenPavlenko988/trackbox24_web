@@ -1,5 +1,5 @@
 import { cn } from 'cn'
-import { Check, CircleAlert, Clock, FileText, Paperclip, RotateCw, SmilePlus } from 'lucide-react'
+import { Check, CircleAlert, Clock, FileText, Paperclip, Reply, RotateCw, SmilePlus } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
 import { Badge } from '@/components/ui/badge'
@@ -8,6 +8,7 @@ import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover
 import { getViewCompanyId } from '@/features/auth/companyView'
 import { getToken } from '@/features/auth/token'
 import type { InboxMessageResponse, InboxStatus } from '@/lib/api/types'
+import { quoteText } from './inbox'
 
 const STATUS_STYLES: Record<InboxStatus, string> = {
   NEW: 'bg-sky-100 text-sky-900 dark:bg-sky-900/40 dark:text-sky-200',
@@ -124,6 +125,7 @@ export function MessageBubble({
   resending,
   onReact,
   reacting,
+  onQuote,
   source,
 }: {
   message: InboxMessageResponse
@@ -135,13 +137,19 @@ export function MessageBubble({
   /** Our reaction to a client's message (null takes it back); none — no reaction button */
   onReact?: (messageId: number, emoji: string | null) => void
   reacting?: boolean
+  /** Answer this client's message with a quote; none — no button */
+  onQuote?: (message: InboxMessageResponse) => void
 }) {
   const { t } = useTranslation('inbox')
   const out = message.direction === 'OUT'
   const failed = out && message.status === 'FAILED'
   const sending = out && message.status === 'SENDING'
   return (
-    <div className={cn('flex flex-col', out ? 'items-end' : 'items-start')} data-testid={out ? `reply-${message.status ?? 'SENT'}` : undefined}>
+    <div
+      id={message.id != null ? `message-${message.id}` : undefined}
+      className={cn('flex scroll-mt-4 flex-col', out ? 'items-end' : 'items-start')}
+      data-testid={out ? `reply-${message.status ?? 'SENT'}` : undefined}
+    >
       <div className={cn('group flex w-full items-center gap-1', out ? 'justify-end' : 'justify-start')}>
       <div
         className={cn(
@@ -151,6 +159,7 @@ export function MessageBubble({
           sending && 'opacity-80',
         )}
       >
+        <QuoteBlock message={message} out={out} />
         {message.text && <p className="break-words whitespace-pre-wrap">{message.text}</p>}
         <Attachments message={message} />
         <p className={cn('mt-1 flex items-center justify-end gap-1 text-[11px]', out ? 'text-primary-foreground/70' : 'justify-start text-muted-foreground')}>
@@ -163,6 +172,19 @@ export function MessageBubble({
           {sending && <Clock className="size-3" aria-label={t('delivery.SENDING')} />}
         </p>
       </div>
+      {!out && onQuote && message.id != null && (
+        <Button
+          type="button"
+          size="icon-xs"
+          variant="ghost"
+          className={HOVER_ONLY}
+          aria-label={t('conversation.quote')}
+          title={t('conversation.quote')}
+          onClick={() => onQuote(message)}
+        >
+          <Reply />
+        </Button>
+      )}
       {!out && onReact && message.id != null && (
         <ReactButton
           current={message.pageReaction}
@@ -196,6 +218,45 @@ export function MessageBubble({
   )
 }
 
+/** A message action shown on hover (always on touch screens). */
+const HOVER_ONLY =
+  'opacity-0 transition-opacity group-hover:opacity-100 focus-visible:opacity-100 data-[popup-open]:opacity-100 [@media(hover:none)]:opacity-100'
+
+/** The message this one answers, at the top of the bubble; a click scrolls to it. A story reply — a link to the story. */
+function QuoteBlock({ message, out }: { message: InboxMessageResponse; out: boolean }) {
+  const { t } = useTranslation('inbox')
+  const q = message.replyTo
+  const frame = cn(
+    'mb-1.5 block w-full rounded-md border-l-2 px-2 py-1 text-left text-xs',
+    out ? 'border-primary-foreground/60 bg-primary-foreground/15' : 'border-primary/60 bg-muted',
+  )
+  if (q?.id != null) {
+    return (
+      <button type="button" className={cn(frame, 'cursor-pointer hover:opacity-80')} onClick={() => jumpTo(q.id!)} data-testid="quote">
+        <span className="block font-medium">{t(q.direction === 'OUT' ? 'conversation.quoteYou' : 'conversation.quoteClient')}</span>
+        <span className="line-clamp-2 break-words opacity-80">{quoteText(q, t('conversation.quoteAttachment'))}</span>
+      </button>
+    )
+  }
+  if (message.replyToStoryUrl) {
+    return (
+      <a className={cn(frame, 'underline-offset-2 hover:underline')} href={message.replyToStoryUrl} target="_blank" rel="noopener noreferrer">
+        {t('conversation.storyReply')}
+      </a>
+    )
+  }
+  return null
+}
+
+function jumpTo(id: number) {
+  const el = document.getElementById(`message-${id}`)
+  if (!el) return
+  el.scrollIntoView({ behavior: 'smooth', block: 'center' })
+  el.animate([{ backgroundColor: 'color-mix(in oklab, var(--primary) 15%, transparent)' }, { backgroundColor: 'transparent' }], {
+    duration: 1200,
+  })
+}
+
 /** What the manager can react with; Instagram takes only a heart. */
 const REACTIONS = ['👍', '❤️', '😂', '😮', '😢', '🙏']
 const HEART = '❤️'
@@ -216,7 +277,7 @@ function ReactButton({
   onReact: (emoji: string | null) => void
 }) {
   const { t } = useTranslation('inbox')
-  const hidden = 'opacity-0 transition-opacity group-hover:opacity-100 focus-visible:opacity-100 data-[popup-open]:opacity-100 [@media(hover:none)]:opacity-100'
+  const hidden = HOVER_ONLY
   if (instagram) {
     const on = !!current
     return (

@@ -96,7 +96,8 @@ function useInvalidateConversation(id: number) {
 export function useReply(id: number) {
   const invalidate = useInvalidateConversation(id)
   return useMutation({
-    mutationFn: (text: string) => unwrap(api.POST('/api/inbox/conversations/{id}/reply', { params: { path: { id } }, body: { text } })),
+    mutationFn: ({ text, replyToMessageId }: { text: string; replyToMessageId?: number }) =>
+      unwrap(api.POST('/api/inbox/conversations/{id}/reply', { params: { path: { id } }, body: { text, replyToMessageId } })),
     onSuccess: invalidate,
   })
 }
