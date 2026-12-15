@@ -1,5 +1,5 @@
 import { cn } from 'cn'
-import { Check, CheckCheck, CircleAlert, Clock, FileText, Paperclip, Reply, RotateCw, SmilePlus } from 'lucide-react'
+import { Check, CheckCheck, CircleAlert, HeartOff, Clock, FileText, Paperclip, Reply, RotateCw, SmilePlus } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
 import { Badge } from '@/components/ui/badge'
@@ -292,14 +292,15 @@ function ReactButton({
         type="button"
         size="icon-xs"
         variant="ghost"
-        className={cn(hidden, on && 'opacity-100')}
+        className={hidden}
         disabled={disabled}
         aria-pressed={on}
         aria-label={on ? t('conversation.unreact') : t('conversation.react')}
         title={on ? t('conversation.unreact') : t('conversation.react')}
         onClick={() => onReact(on ? null : HEART)}
       >
-        {on ? HEART : <SmilePlus />}
+        {/* our heart is already under the message: the button only offers to take it back */}
+        {on ? <HeartOff /> : <SmilePlus />}
       </Button>
     )
   }
