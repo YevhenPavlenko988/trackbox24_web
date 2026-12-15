@@ -1,5 +1,5 @@
 import { cn } from 'cn'
-import { Check, CircleAlert, Clock, FileText, Paperclip, Reply, RotateCw, SmilePlus } from 'lucide-react'
+import { Check, CheckCheck, CircleAlert, Clock, FileText, Paperclip, Reply, RotateCw, SmilePlus } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
 import { Badge } from '@/components/ui/badge'
@@ -126,6 +126,7 @@ export function MessageBubble({
   onReact,
   reacting,
   onQuote,
+  read,
   source,
 }: {
   message: InboxMessageResponse
@@ -139,6 +140,8 @@ export function MessageBubble({
   reacting?: boolean
   /** Answer this client's message with a quote; none — no button */
   onQuote?: (message: InboxMessageResponse) => void
+  /** The client has read it (our message) */
+  read?: boolean
 }) {
   const { t } = useTranslation('inbox')
   const out = message.direction === 'OUT'
@@ -168,7 +171,11 @@ export function MessageBubble({
             {out && ' · '}
             {time}
           </span>
-          {out && message.status === 'SENT' && <Check className="size-3" aria-label={t('delivery.SENT')} />}
+          {out && !failed && !sending && read ? (
+            <CheckCheck className="size-3" aria-label={t('delivery.read')} data-testid="read" />
+          ) : (
+            out && message.status === 'SENT' && <Check className="size-3" aria-label={t('delivery.SENT')} />
+          )}
           {sending && <Clock className="size-3" aria-label={t('delivery.SENDING')} />}
         </p>
       </div>

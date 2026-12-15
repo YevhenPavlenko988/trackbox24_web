@@ -171,6 +171,7 @@ export function ConversationView({ id, backTo }: { id: number; backTo: string })
             onReact={canAct && !c.lead ? (messageId, emoji) => react.mutate({ messageId, emoji }, { onError: showApiError }) : undefined}
             reacting={react.isPending}
             onQuote={canAct && !c.lead ? (message) => setQuote({ conversation: id, message }) : undefined}
+            read={c.clientReadAt != null && m.sentAt != null && Date.parse(m.sentAt) <= Date.parse(c.clientReadAt)}
           />
         ))}
       </CardContent>
