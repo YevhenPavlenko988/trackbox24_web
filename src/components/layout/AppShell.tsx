@@ -21,6 +21,7 @@ import {
 import { useAccess, type Access } from '@/features/auth/access'
 import { useInboxLive } from '@/features/inbox/live'
 import { useInboxUnread } from '@/features/inbox/queries'
+import { useUnreadTitle } from '@/features/inbox/useUnreadTitle'
 import { useClaimedCount } from '@/features/payments/queries'
 import { ChangePasswordDialog } from '@/features/auth/ChangePasswordDialog'
 import { useCompanyView } from '@/features/auth/companyView'
@@ -33,6 +34,14 @@ import { ThemeToggle } from '@/features/theme/theme'
 /** {@code module}: shown only when the company has that paid module on. */
 type NavItem = { to: string; labelKey: string; icon: LucideIcon; show: (a: Access) => boolean; module?: 'parcels' | 'moves' | 'currency' | 'reports' | 'messengers' }
 
+
+/** The blinking tab title: «💬 3 нових повідомлення» (Ukrainian plural forms). */
+function unreadTabText(n: number) {
+  const mod10 = n % 10
+  const mod100 = n % 100
+  const word = mod10 === 1 && mod100 !== 11 ? 'нове повідомлення' : mod10 >= 2 && mod10 <= 4 && (mod100 < 12 || mod100 > 14) ? 'нових повідомлення' : 'нових повідомлень'
+  return `💬 ${n} ${word}`
+}
 const NAV: NavItem[] = [
   { to: '/inbox', labelKey: 'nav.inbox', icon: Inbox, show: (a) => a.canUseInbox, module: 'messengers' },
   { to: '/parcels', labelKey: 'nav.parcels', icon: Package, show: (a) => a.hasCompanyAccess, module: 'parcels' },
@@ -85,7 +94,9 @@ export function AppShell() {
   // «Вхідні»: conversations with messages nobody has read yet
   const inboxOn = access.canUseInbox && company.data?.messengersEnabled === true
   useInboxLive(inboxOn)
-  const unread = useInboxUnread(inboxOn).data?.conversations ?? 0
+  const unreadCount = useInboxUnread(inboxOn).data
+  const unread = unreadCount?.conversations ?? 0
+  useUnreadTitle(inboxOn ? (unreadCount?.messages ?? unread) : 0, unreadTabText)
   const fullName = [user?.firstName, user?.lastName].filter(Boolean).join(' ') || user?.email
 
   const exitCompanyMode = () => {

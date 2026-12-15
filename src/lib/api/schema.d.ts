@@ -3859,7 +3859,7 @@ export interface paths {
         };
         /**
          * Скільки розмов з непрочитаними
-         * @description Для лічильника в меню: `{conversations}`.
+         * @description Для лічильника в меню й у назві вкладки: `{conversations, messages}` — розмов і повідомлень клієнтів.
          */
         get: operations["unreadCount"];
         put?: never;
