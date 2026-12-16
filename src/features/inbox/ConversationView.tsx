@@ -10,12 +10,12 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Skeleton } from '@/components/ui/skeleton'
 import { Textarea } from '@/components/ui/textarea'
 import { useAccess } from '@/features/auth/access'
-import { ChannelIcon } from '@/features/channels/channel'
 import { useCurrentCompany } from '@/features/companies/queries'
 import { isApiError, showApiError } from '@/lib/api/problem'
 import type { ConversationResponse, InboxMessageResponse, InboxStatus } from '@/lib/api/types'
 import { formatPhone } from '@/lib/format'
 import { NotFoundPage } from '@/routes/ErrorPages'
+import { ClientAvatar } from './ClientAvatar'
 import { contactTitle, INBOX_STATUSES, quoteText, shortTime } from './inbox'
 import { EmojiPicker } from './EmojiPicker'
 import { InboxStatusBadge, MessageBubble } from './parts'
@@ -91,7 +91,7 @@ export function ConversationView({ id, backTo }: { id: number; backTo: string })
           <LinkButton variant="ghost" size="icon" className="lg:hidden" to={backTo} aria-label={t('inbox:conversation.back')}>
             <ArrowLeft />
           </LinkButton>
-          {c.channel && <ChannelIcon channel={c.channel} className="mt-0.5 size-8 text-[11px]" />}
+          <ClientAvatar conversation={c} className="size-11" />
           <div className="flex min-w-0 flex-1 flex-col">
             <h2 className="truncate text-lg font-semibold" data-testid="conversation-title">
               {contactTitle(c, t('inbox:unknownContact'))}

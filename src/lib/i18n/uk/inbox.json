@@ -9,7 +9,9 @@
     "active": "Активні",
     "all": "Усі",
     "mine": "Мої",
-    "unreadFirst": "Спершу непрочитані"
+    "unreadFirst": "Спершу непрочитані",
+    "source": "Джерело",
+    "allSources": "Усі джерела"
   },
   "status": {
     "NEW": "Нова",
