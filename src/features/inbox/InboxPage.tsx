@@ -1,6 +1,6 @@
 import { cn } from 'cn'
 import { Inbox, MessagesSquare, Settings } from 'lucide-react'
-import { type ReactNode, useLayoutEffect, useRef, useState } from 'react'
+import { useLayoutEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { NavLink, useLocation, useParams } from 'react-router'
 import { Pagination } from '@/components/common/Pagination'
@@ -74,9 +74,9 @@ export function InboxPage() {
           </>
         }
       />
-      <div ref={fill} style={{ height }} className="grid gap-4 lg:grid-cols-[minmax(18rem,24rem)_1fr]">
+      <div ref={fill} style={{ height }} className="grid gap-4 lg:grid-cols-[minmax(20rem,28rem)_1fr]">
         <section className={cn('flex min-h-0 min-w-0 flex-col gap-3 overflow-y-auto', selectedId != null && 'hidden lg:flex')}>
-          <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="flex flex-col gap-2">
             <Tabs value={filter} onValueChange={(v) => set({ filter: v === 'active' ? undefined : String(v) })}>
               <TabsList className="flex-wrap">
                 <TabsTrigger value="active">{t('inbox:filters.active')}</TabsTrigger>
@@ -86,21 +86,29 @@ export function InboxPage() {
                 <TabsTrigger value="all">{t('inbox:filters.all')}</TabsTrigger>
               </TabsList>
             </Tabs>
-            <label className="flex items-center gap-2 text-sm text-muted-foreground">
-              <Switch checked={unreadFirst} onCheckedChange={(v) => set({ newest: v ? undefined : '1' })} />
-              {t('inbox:filters.unreadFirst')}
-            </label>
-          </div>
-          <div className="flex flex-wrap gap-1.5" role="group" aria-label={t('inbox:filters.source')} data-testid="inbox-source-filter">
-            <SourceChip active={!source} onClick={() => set({ source: undefined })}>
-              {t('inbox:filters.allSources')}
-            </SourceChip>
-            {INBOX_CHANNELS.map((ch) => (
-              <SourceChip key={ch} active={source === ch} onClick={() => set({ source: source === ch ? undefined : ch })}>
-                <ChannelIcon channel={ch} className="size-4 text-[7px]" />
-                {t(`common:channel.${ch}`)}
-              </SourceChip>
-            ))}
+            <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
+              <div className="flex items-center gap-1" role="group" aria-label={t('inbox:filters.source')} data-testid="inbox-source-filter">
+                <button
+                  type="button"
+                  aria-pressed={!source}
+                  onClick={() => set({ source: undefined })}
+                  className={cn(
+                    'h-7 rounded-full px-2.5 text-xs font-medium transition-colors focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none',
+                    !source ? 'bg-foreground text-background' : 'text-muted-foreground hover:bg-muted hover:text-foreground',
+                  )}
+                >
+                  {t('inbox:filters.allSources')}
+                </button>
+                {INBOX_CHANNELS.map((ch) => (
+                  <SourceButton key={ch} channel={ch} active={source === ch} dimmed={source != null && source !== ch}
+                    onClick={() => set({ source: source === ch ? undefined : ch })} />
+                ))}
+              </div>
+              <label className="flex items-center gap-2 text-sm text-muted-foreground">
+                <Switch checked={unreadFirst} onCheckedChange={(v) => set({ newest: v ? undefined : '1' })} />
+                {t('inbox:filters.unreadFirst')}
+              </label>
+            </div>
           </div>
           {list.isPending ? (
             <div className="flex flex-col gap-2">
@@ -140,18 +148,24 @@ export function InboxPage() {
 /** The messengers «Вхідні» receives from (Facebook: Messenger and its lead forms). */
 const INBOX_CHANNELS: Channel[] = ['INSTAGRAM', 'FACEBOOK', 'WHATSAPP', 'TELEGRAM']
 
-function SourceChip({ active, onClick, children }: { active: boolean; onClick: () => void; children: ReactNode }) {
+/** A source's mark as a toggle: the chosen one ringed, the others faded while one is chosen. */
+function SourceButton({ channel, active, dimmed, onClick }: { channel: Channel; active: boolean; dimmed: boolean; onClick: () => void }) {
+  const { t } = useTranslation('common')
+  const label = t(`channel.${channel}`)
   return (
     <button
       type="button"
       aria-pressed={active}
+      aria-label={label}
+      title={label}
       onClick={onClick}
       className={cn(
-        'inline-flex h-7 items-center gap-1.5 rounded-full border px-2.5 text-xs font-medium transition-colors focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none',
-        active ? 'border-foreground bg-foreground text-background' : 'bg-card text-muted-foreground hover:bg-muted hover:text-foreground',
+        'inline-flex size-7 items-center justify-center rounded-full transition focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none',
+        active && 'ring-2 ring-foreground ring-offset-1 ring-offset-background',
+        dimmed && 'opacity-35 grayscale hover:opacity-100 hover:grayscale-0',
       )}
     >
-      {children}
+      <ChannelIcon channel={channel} className="size-6 text-[9px]" />
     </button>
   )
 }
