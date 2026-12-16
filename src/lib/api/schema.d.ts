@@ -2376,6 +2376,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/inbox/messages/{messageId}/text": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Редагувати відповідь */
+        put: operations["editReply"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/inbox/messages/{messageId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Видалити відповідь */
+        delete: operations["deleteReply"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/inbox/messages/{messageId}/reaction": {
         parameters: {
             query?: never;
@@ -6584,6 +6618,18 @@ export interface components {
             replyTo?: components["schemas"]["Quote"];
             /** @description Відповідь клієнта на історію в Instagram: посилання на історію (діє до доби) */
             replyToStoryUrl?: string;
+            /**
+             * Format: date-time
+             * @description Змінено (клієнтом у месенджері чи нами); текст — новий
+             */
+            editedAt?: string;
+            /**
+             * Format: date-time
+             * @description Видалено (клієнтом у месенджері чи нами); текст лишається для менеджерів
+             */
+            deletedAt?: string;
+            /** @description Нашу відповідь можна змінити чи видалити: лише Telegram, у чатах Business — 48 годин */
+            changeable?: boolean;
         };
         /** @description Цитата: повідомлення цієї розмови, на яке це відповідає */
         Quote: {
@@ -9240,6 +9286,10 @@ export interface components {
              * @example HTTP connect timed out
              */
             lastError?: string;
+        };
+        InboxEditRequest: {
+            /** @description Новий текст, до 1000 символів */
+            text: string;
         };
         InboxReactionRequest: {
             /**
@@ -26901,6 +26951,72 @@ export interface operations {
                 "application/json": components["schemas"]["InboxReactionRequest"];
             };
         };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["InboxMessageResponse"];
+                };
+            };
+            /** @description Невалідний запит або дія недоступна в поточному стані */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    editReply: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                messageId: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["InboxEditRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["InboxMessageResponse"];
+                };
+            };
+            /** @description Невалідний запит або дія недоступна в поточному стані */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    deleteReply: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                messageId: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
         responses: {
             /** @description OK */
             200: {

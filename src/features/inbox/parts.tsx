@@ -1,6 +1,6 @@
 import { cn } from 'cn'
-import { Check, CheckCheck, CircleAlert, HeartOff, Clock, FileText, Image as ImageIcon, Paperclip, Reply, RotateCw, SmilePlus } from 'lucide-react'
-import { useEffect, useState } from 'react'
+import { Check, CheckCheck, CircleAlert, HeartOff, Clock, FileText, Image as ImageIcon, Paperclip, Pencil, Reply, RotateCw, SmilePlus, Trash2 } from 'lucide-react'
+import { useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
 import { Badge } from '@/components/ui/badge'
@@ -196,6 +196,8 @@ export function MessageBubble({
   onQuote,
   read,
   source,
+  onEdit,
+  onDelete,
 }: {
   message: InboxMessageResponse
   time: string
@@ -210,11 +212,18 @@ export function MessageBubble({
   onQuote?: (message: InboxMessageResponse) => void
   /** The client has read it (our message) */
   read?: boolean
+  /** Our reply gets new text (when it is changeable); none — no button */
+  onEdit?: (messageId: number, text: string) => Promise<unknown>
+  /** Ask to delete our reply (when it is changeable); none — no button */
+  onDelete?: (message: InboxMessageResponse) => void
 }) {
   const { t } = useTranslation('inbox')
   const out = message.direction === 'OUT'
   const failed = out && message.status === 'FAILED'
   const sending = out && message.status === 'SENDING'
+  const deleted = message.deletedAt != null
+  const changeable = out && message.changeable === true && message.id != null
+  const [editing, setEditing] = useState(false)
   return (
     <div
       id={message.id != null ? `message-${message.id}` : undefined}
@@ -222,18 +231,65 @@ export function MessageBubble({
       data-testid={out ? `reply-${message.status ?? 'SENT'}` : undefined}
     >
       <div className={cn('group flex w-full items-center gap-1', out ? 'justify-end' : 'justify-start')}>
+      {changeable && !editing && onDelete && (
+        <Button
+          type="button"
+          size="icon-xs"
+          variant="ghost"
+          className={HOVER_ONLY}
+          aria-label={t('conversation.delete')}
+          title={t('conversation.delete')}
+          onClick={() => onDelete(message)}
+        >
+          <Trash2 />
+        </Button>
+      )}
+      {changeable && !editing && onEdit && (
+        <Button
+          type="button"
+          size="icon-xs"
+          variant="ghost"
+          className={HOVER_ONLY}
+          aria-label={t('conversation.edit')}
+          title={t('conversation.edit')}
+          onClick={() => setEditing(true)}
+        >
+          <Pencil />
+        </Button>
+      )}
       <div
         className={cn(
           'max-w-[85%] rounded-2xl px-3.5 py-2 text-sm shadow-xs',
           out ? 'rounded-br-sm bg-primary text-primary-foreground' : 'rounded-bl-sm border bg-card text-card-foreground',
           failed && 'bg-primary/60',
           sending && 'opacity-80',
+          // deleted: still shown to the managers, faded and dashed
+          deleted && (out ? 'bg-primary/45' : 'border-dashed bg-card/60 text-muted-foreground'),
         )}
+        data-testid={deleted ? 'message-deleted' : undefined}
       >
         <QuoteBlock message={message} out={out} />
-        {message.text && <p className="break-words whitespace-pre-wrap">{message.text}</p>}
+        {editing && onEdit ? (
+          <EditBox
+            initial={message.text ?? ''}
+            onCancel={() => setEditing(false)}
+            onSave={async (text) => {
+              await onEdit(message.id!, text)
+              setEditing(false)
+            }}
+          />
+        ) : (
+          message.text && <p className={cn('break-words whitespace-pre-wrap', deleted && 'line-through decoration-1 opacity-80')}>{message.text}</p>
+        )}
         <Attachments message={message} />
         <p className={cn('mt-1 flex items-center justify-end gap-1 text-[11px]', out ? 'text-primary-foreground/70' : 'justify-start text-muted-foreground')}>
+          {deleted && (
+            <span className="inline-flex items-center gap-0.5 font-medium" title={t('conversation.deletedHint')}>
+              <Trash2 className="size-3" />
+              {t('conversation.deleted')} ·
+            </span>
+          )}
+          {!deleted && message.editedAt && <span>{t('conversation.edited')} ·</span>}
           <span>
             {out && (message.sentByName || (message.sentById == null ? t(source === 'instagram' ? 'conversation.fromInstagram' : source === 'telegram' ? 'conversation.fromTelegram' : 'conversation.fromPage') : t('conversation.you')))}
             {out && ' · '}
@@ -289,6 +345,64 @@ export function MessageBubble({
           )}
         </div>
       )}
+    </div>
+  )
+}
+
+/** Editing our reply in place: Enter saves, Esc cancels, ⌘/Ctrl+Enter — a new line (as in the reply box). */
+function EditBox({ initial, onSave, onCancel }: { initial: string; onSave: (text: string) => Promise<void>; onCancel: () => void }) {
+  const { t } = useTranslation('inbox')
+  const [text, setText] = useState(initial)
+  const [saving, setSaving] = useState(false)
+  const area = useRef<HTMLTextAreaElement>(null)
+  useEffect(() => {
+    const el = area.current
+    if (!el) return
+    el.focus()
+    el.setSelectionRange(el.value.length, el.value.length)
+  }, [])
+  const value = text.trim()
+  const save = async () => {
+    if (!value || saving) return
+    if (value === initial.trim()) return onCancel()
+    setSaving(true)
+    try {
+      await onSave(value)
+    } finally {
+      setSaving(false)
+    }
+  }
+  return (
+    <div className="flex min-w-60 flex-col gap-1.5">
+      <textarea
+        ref={area}
+        value={text}
+        maxLength={1000}
+        rows={Math.min(6, Math.max(2, text.split('\n').length))}
+        disabled={saving}
+        onChange={(e) => setText(e.target.value)}
+        onKeyDown={(e) => {
+          if (e.nativeEvent.isComposing) return
+          if (e.key === 'Escape') {
+            e.preventDefault()
+            onCancel()
+          } else if (e.key === 'Enter' && !e.shiftKey && !e.metaKey && !e.ctrlKey) {
+            e.preventDefault()
+            void save()
+          }
+        }}
+        className="w-full resize-none rounded-md bg-primary-foreground/10 px-2 py-1 text-sm text-primary-foreground outline-none placeholder:text-primary-foreground/60 focus-visible:ring-2 focus-visible:ring-primary-foreground/50"
+        aria-label={t('conversation.edit')}
+      />
+      <div className="flex items-center justify-end gap-1.5">
+        <span className="mr-auto text-[11px] text-primary-foreground/70">{t('conversation.editHint')}</span>
+        <Button type="button" size="xs" variant="ghost" className="text-primary-foreground hover:bg-primary-foreground/15 hover:text-primary-foreground" disabled={saving} onClick={onCancel}>
+          {t('conversation.cancelEdit')}
+        </Button>
+        <Button type="button" size="xs" variant="secondary" disabled={saving || !value} onClick={() => void save()}>
+          {t('conversation.save')}
+        </Button>
+      </div>
     </div>
   )
 }
