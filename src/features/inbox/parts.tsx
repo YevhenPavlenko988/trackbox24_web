@@ -1,5 +1,6 @@
 import { cn } from 'cn'
-import { Check, CheckCheck, CircleAlert, HeartOff, Clock, FileText, Paperclip, Reply, RotateCw, SmilePlus } from 'lucide-react'
+import { Check, CheckCheck, CircleAlert, HeartOff, Clock, FileText, Image as ImageIcon, Paperclip, Reply, RotateCw, SmilePlus } from 'lucide-react'
+import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
 import { Badge } from '@/components/ui/badge'
@@ -69,6 +70,41 @@ async function openMedia(messageId: number, mediaId: string, failed: string) {
   }
 }
 
+/** What a file is called in the chat: its name when known (our files, WhatsApp documents), else its kind. */
+function fileLabel(a: Attachment, type: string, t: (key: string) => string): string {
+  if (typeof a.filename === 'string' && a.filename) return a.filename
+  const kinds: Record<string, string> = { image: t('kind.image'), video: t('kind.video'), audio: t('kind.audio'), file: t('kind.file'), document: t('kind.file') }
+  return kinds[type] ?? (type || t('attachment'))
+}
+
+/**
+ * A picture: while it loads, a plate with its name holds the place (so the chat does not look empty); if the link has
+ * expired (Meta keeps them a few days), the plate stays with a link to try.
+ */
+function ImageAttachment({ url, label }: { url: string; label: string }) {
+  const [state, setState] = useState<'loading' | 'loaded' | 'failed'>('loading')
+  return (
+    <a href={url} target="_blank" rel="noreferrer noopener" className="relative block w-fit">
+      {state !== 'loaded' && (
+        <span className="flex h-24 w-48 max-w-full flex-col items-center justify-center gap-1 rounded-md border bg-muted px-2 text-xs text-muted-foreground" data-testid="image-placeholder">
+          <ImageIcon className={cn('size-5', state === 'loading' && 'animate-pulse')} />
+          <span className="max-w-full truncate">{label}</span>
+        </span>
+      )}
+      {state !== 'failed' && (
+        <img
+          src={url}
+          alt={label}
+          className={cn('max-h-60 max-w-full rounded-md', state === 'loading' && 'absolute inset-0 size-0 opacity-0')}
+          referrerPolicy="no-referrer"
+          onLoad={() => setState('loaded')}
+          onError={() => setState('failed')}
+        />
+      )}
+    </a>
+  )
+}
+
 function Attachments({ message }: { message: InboxMessageResponse }) {
   const { t } = useTranslation('inbox')
   const list = (message.attachments ?? []) as Attachment[]
@@ -79,34 +115,32 @@ function Attachments({ message }: { message: InboxMessageResponse }) {
         const type = typeof a.type === 'string' ? a.type : ''
         const url = safeHttpUrl(attachmentUrl(a))
         const mediaId = typeof a.media_id === 'string' ? a.media_id : undefined
-        if (url && type === 'image') {
-          return (
-            <a key={i} href={url} target="_blank" rel="noreferrer noopener">
-              <img src={url} alt={t('attachment')} className="max-h-60 max-w-full rounded-md" loading="lazy" referrerPolicy="no-referrer" />
-            </a>
-          )
+        const label = fileLabel(a, type, t)
+        if (url && type === 'image') return <ImageAttachment key={i} url={url} label={label} />
+        if (url && type === 'video') {
+          return <video key={i} src={url} controls preload="metadata" className="max-h-60 max-w-full rounded-md" />
         }
+        if (url && type === 'audio') return <audio key={i} src={url} controls preload="metadata" className="max-w-full" />
         if (url) {
           return (
-            <a key={i} href={url} target="_blank" rel="noreferrer noopener" className="inline-flex items-center gap-1 text-sm underline underline-offset-4">
-              <Paperclip className="size-3.5" />
-              {type || t('attachment')}
+            <a key={i} href={url} target="_blank" rel="noreferrer noopener" className="inline-flex max-w-full items-center gap-1.5 text-sm underline underline-offset-4">
+              <FileText className="size-4 shrink-0" />
+              <span className="truncate">{label}</span>
             </a>
           )
         }
         if (mediaId && message.id != null) {
           return (
-            <Button key={i} type="button" variant="outline" size="sm" className="self-start" onClick={() => void openMedia(message.id!, mediaId, t('fileFailed'))}>
-              <FileText />
-              {t('openFile')}
-              {type && <span className="text-muted-foreground">· {type}</span>}
+            <Button key={i} type="button" variant="outline" size="sm" className="max-w-full self-start" onClick={() => void openMedia(message.id!, mediaId, t('fileFailed'))}>
+              {type === 'image' ? <ImageIcon /> : <FileText />}
+              <span className="truncate">{label}</span>
             </Button>
           )
         }
         return (
           <span key={i} className="inline-flex items-center gap-1 text-sm text-muted-foreground">
             <Paperclip className="size-3.5" />
-            {type || t('attachment')}
+            {label}
           </span>
         )
       })}

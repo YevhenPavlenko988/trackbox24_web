@@ -102,6 +102,27 @@ export function useReply(id: number) {
   })
 }
 
+/** A reply with a file (the text may be empty): a photo is reduced to JPEG on the server, as photos elsewhere. */
+export function useReplyWithFile(id: number) {
+  const invalidate = useInvalidateConversation(id)
+  return useMutation({
+    mutationFn: ({ file, text, replyToMessageId }: { file: File; text: string; replyToMessageId?: number }) => {
+      const body = new FormData()
+      body.append('file', file)
+      if (text) body.append('text', text)
+      if (replyToMessageId != null) body.append('replyToMessageId', String(replyToMessageId))
+      return unwrap(
+        api.POST('/api/inbox/conversations/{id}/reply-file', {
+          params: { path: { id } },
+          body: body as unknown as { file: string },
+          bodySerializer: (b) => b as unknown as FormData,
+        }),
+      )
+    },
+    onSuccess: invalidate,
+  })
+}
+
 /** «Надіслати ще раз» for a reply that was not sent. */
 export function useResend(id: number) {
   const invalidate = useInvalidateConversation(id)
