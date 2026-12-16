@@ -76,6 +76,7 @@ export function MessengersCard({ companyId }: { companyId: number }) {
   const data = query.data
   const pages = data?.pages ?? []
   const numbers = data?.whatsappNumbers ?? []
+  const bots = data?.telegramBots ?? []
   const enabled = data?.enabled === true
 
   return (
@@ -146,7 +147,7 @@ export function MessengersCard({ companyId }: { companyId: number }) {
                 <AlertDescription>{t('inbox:settings.reconnectWarning')}</AlertDescription>
               </Alert>
             )}
-            {pages.length === 0 && numbers.length === 0 ? (
+            {pages.length === 0 && numbers.length === 0 && bots.length === 0 ? (
               <p className="text-sm text-muted-foreground">
                 {t('inbox:settings.noAccounts')}. {canManage && t('inbox:settings.connectHint')}
               </p>
@@ -171,6 +172,17 @@ export function MessengersCard({ companyId }: { companyId: number }) {
                     <span className="font-medium">{n.displayPhoneNumber ?? n.phoneNumberId}</span>
                     {n.verifiedName && <span className="text-muted-foreground">{n.verifiedName}</span>}
                     {n.needsReconnect && <ReconnectBadge />}
+                  </li>
+                ))}
+                {bots.map((b) => (
+                  <li key={`t-${b.botId}`} className="flex flex-wrap items-center gap-2 py-2">
+                    <ChannelIcon channel="TELEGRAM" />
+                    <span className="font-medium">@{b.username ?? b.botId}</span>
+                    {b.name && <span className="text-muted-foreground">{b.name}</span>}
+                    {(b.businessAccounts?.length ?? 0) > 0 && (
+                      <span className="text-muted-foreground">{t('inbox:settings.telegramBusiness', { accounts: b.businessAccounts!.join(', ') })}</span>
+                    )}
+                    {b.needsReconnect && <ReconnectBadge />}
                   </li>
                 ))}
               </ul>
