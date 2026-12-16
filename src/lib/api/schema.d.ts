@@ -7822,6 +7822,18 @@ export interface components {
             pages?: components["schemas"]["MessengerPage"][];
             /** @description Номери WhatsApp */
             whatsappNumbers?: components["schemas"]["MessengerWhatsAppNumber"][];
+            /** @description Боти Telegram (з акаунтами Telegram Business, що їх додали) */
+            telegramBots?: components["schemas"]["MessengerTelegramBot"][];
+        };
+        MessengerTelegramBot: {
+            botId?: string;
+            /** @example knoways_bot */
+            username?: string;
+            /** @example Knoways */
+            name?: string;
+            needsReconnect?: boolean;
+            /** @description Акаунти Telegram Business, чиї чати теж приходять */
+            businessAccounts?: string[];
         };
         ClientRequest: {
             /**

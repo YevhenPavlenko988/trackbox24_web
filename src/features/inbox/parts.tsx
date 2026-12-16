@@ -1,6 +1,6 @@
 import { cn } from 'cn'
 import { Check, CheckCheck, CircleAlert, HeartOff, Clock, FileText, Image as ImageIcon, Paperclip, Reply, RotateCw, SmilePlus } from 'lucide-react'
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
 import { Badge } from '@/components/ui/badge'
@@ -49,18 +49,22 @@ function safeHttpUrl(url: string | undefined): string | undefined {
   }
 }
 
-/** A WhatsApp file comes through our API with the token, so it is fetched and opened as a blob. */
+/** A WhatsApp or Telegram file comes through our API with the token, so it is fetched as a blob. */
+async function fetchMedia(messageId: number, mediaId: string): Promise<Blob> {
+  const headers: Record<string, string> = {}
+  const token = getToken()
+  if (token) headers.Authorization = `Bearer ${token}`
+  const company = getViewCompanyId()
+  if (company != null) headers['X-Company-Id'] = String(company)
+  const response = await fetch(`/api/inbox/messages/${messageId}/media/${encodeURIComponent(mediaId)}`, { headers })
+  if (!response.ok) throw new Error(String(response.status))
+  return response.blob()
+}
+
 async function openMedia(messageId: number, mediaId: string, failed: string) {
   const tab = window.open('', '_blank')
   try {
-    const headers: Record<string, string> = {}
-    const token = getToken()
-    if (token) headers.Authorization = `Bearer ${token}`
-    const company = getViewCompanyId()
-    if (company != null) headers['X-Company-Id'] = String(company)
-    const response = await fetch(`/api/inbox/messages/${messageId}/media/${encodeURIComponent(mediaId)}`, { headers })
-    if (!response.ok) throw new Error(String(response.status))
-    const url = URL.createObjectURL(await response.blob())
+    const url = URL.createObjectURL(await fetchMedia(messageId, mediaId))
     if (tab) tab.location.href = url
     else window.open(url, '_blank')
     setTimeout(() => URL.revokeObjectURL(url), 60_000)
@@ -68,6 +72,38 @@ async function openMedia(messageId: number, mediaId: string, failed: string) {
     tab?.close()
     toast.error(failed)
   }
+}
+
+/** A picture kept by WhatsApp or Telegram: fetched with the token, then shown like any other. */
+function MediaImage({ messageId, mediaId, label }: { messageId: number; mediaId: string; label: string }) {
+  const [url, setUrl] = useState<string | null>(null)
+  const [failed, setFailed] = useState(false)
+  useEffect(() => {
+    let objectUrl: string | null = null
+    let cancelled = false
+    fetchMedia(messageId, mediaId)
+      .then((blob) => {
+        if (cancelled) return
+        objectUrl = URL.createObjectURL(blob)
+        setUrl(objectUrl)
+      })
+      .catch(() => !cancelled && setFailed(true))
+    return () => {
+      cancelled = true
+      if (objectUrl) URL.revokeObjectURL(objectUrl)
+    }
+  }, [messageId, mediaId])
+  if (url) return <ImageAttachment url={url} label={label} />
+  return <ImagePlaceholder label={label} loading={!failed} />
+}
+
+function ImagePlaceholder({ label, loading }: { label: string; loading: boolean }) {
+  return (
+    <span className="flex h-24 w-48 max-w-full flex-col items-center justify-center gap-1 rounded-md border bg-muted px-2 text-xs text-muted-foreground" data-testid="image-placeholder">
+      <ImageIcon className={cn('size-5', loading && 'animate-pulse')} />
+      <span className="max-w-full truncate">{label}</span>
+    </span>
+  )
 }
 
 /** What a file is called in the chat: its name when known (our files, WhatsApp documents), else its kind. */
@@ -85,12 +121,7 @@ function ImageAttachment({ url, label }: { url: string; label: string }) {
   const [state, setState] = useState<'loading' | 'loaded' | 'failed'>('loading')
   return (
     <a href={url} target="_blank" rel="noreferrer noopener" className="relative block w-fit">
-      {state !== 'loaded' && (
-        <span className="flex h-24 w-48 max-w-full flex-col items-center justify-center gap-1 rounded-md border bg-muted px-2 text-xs text-muted-foreground" data-testid="image-placeholder">
-          <ImageIcon className={cn('size-5', state === 'loading' && 'animate-pulse')} />
-          <span className="max-w-full truncate">{label}</span>
-        </span>
-      )}
+      {state !== 'loaded' && <ImagePlaceholder label={label} loading={state === 'loading'} />}
       {state !== 'failed' && (
         <img
           src={url}
@@ -128,6 +159,9 @@ function Attachments({ message }: { message: InboxMessageResponse }) {
               <span className="truncate">{label}</span>
             </a>
           )
+        }
+        if (mediaId && message.id != null && type === 'image') {
+          return <MediaImage key={i} messageId={message.id} mediaId={mediaId} label={label} />
         }
         if (mediaId && message.id != null) {
           return (
@@ -201,7 +235,7 @@ export function MessageBubble({
         <Attachments message={message} />
         <p className={cn('mt-1 flex items-center justify-end gap-1 text-[11px]', out ? 'text-primary-foreground/70' : 'justify-start text-muted-foreground')}>
           <span>
-            {out && (message.sentByName || (message.sentById == null ? t(source === 'instagram' ? 'conversation.fromInstagram' : 'conversation.fromPage') : t('conversation.you')))}
+            {out && (message.sentByName || (message.sentById == null ? t(source === 'instagram' ? 'conversation.fromInstagram' : source === 'telegram' ? 'conversation.fromTelegram' : 'conversation.fromPage') : t('conversation.you')))}
             {out && ' · '}
             {time}
           </span>

@@ -1,9 +1,9 @@
 {
   "title": "Вхідні",
-  "description": "Повідомлення й заявки з Instagram, Facebook Messenger і WhatsApp",
+  "description": "Повідомлення й заявки з Instagram, Facebook Messenger, WhatsApp і Telegram",
   "settingsLink": "Налаштувати месенджери",
   "empty": "Поки що звернень немає",
-  "emptyHint": "Щойно клієнт напише в підключений Instagram, Messenger чи WhatsApp або залишить заявку у формі реклами, розмова з'явиться тут.",
+  "emptyHint": "Щойно клієнт напише в підключений Instagram, Messenger, WhatsApp чи Telegram або залишить заявку у формі реклами, розмова з'явиться тут.",
   "pick": "Оберіть розмову зліва",
   "filters": {
     "active": "Активні",
@@ -21,6 +21,7 @@
     "messenger": "Messenger",
     "instagram": "Instagram",
     "whatsapp": "WhatsApp",
+    "telegram": "Telegram",
     "facebook_lead": "Лід-форма Facebook",
     "instagram_lead": "Лід-форма Instagram"
   },
@@ -51,6 +52,7 @@
     "you": "Ви",
     "fromPage": "З Messenger",
     "fromInstagram": "З Instagram",
+    "fromTelegram": "З Telegram",
     "clientReaction": "Реакція клієнта: {{emoji}}",
     "pageReaction": "Ваша реакція: {{emoji}}",
     "react": "Поставити реакцію",
@@ -82,7 +84,7 @@
     "fileTooBig": "Файл більший за 25 МБ — месенджери його не приймуть"
   },
   "moduleOff": "Модуль «Месенджери» не увімкнено",
-  "moduleOffHint": "«Вхідні» з Instagram, Facebook Messenger і WhatsApp — платний модуль. Щоб його підключити, зверніться до команди TrackBox24.",
+  "moduleOffHint": "«Вхідні» з Instagram, Facebook Messenger, WhatsApp і Telegram — платний модуль. Щоб його підключити, зверніться до команди TrackBox24.",
   "push": {
     "label": "Сповіщення в браузері",
     "enabled": "Сповіщення в цьому браузері увімкнено",
@@ -106,15 +108,15 @@
     "linkedParcel": "Посилку прив'язано до розмови"
   },
   "settings": {
-    "title": "Месенджери (Instagram, Facebook, WhatsApp)",
-    "description": "Повідомлення з Instagram, Facebook Messenger і WhatsApp та заявки з лід-форм реклами приходять у «Вхідні», а відповідати можна прямо з TrackBox24.",
+    "title": "Месенджери (Instagram, Facebook, WhatsApp, Telegram)",
+    "description": "Повідомлення з Instagram, Facebook Messenger, WhatsApp і Telegram та заявки з лід-форм реклами приходять у «Вхідні», а відповідати можна прямо з TrackBox24.",
     "unavailable": "Інтеграцію з месенджерами ще не налаштовано на сервері TrackBox24. Зверніться до підтримки.",
     "off": "Вимкнено",
     "on": "Увімкнено",
     "enable": "Увімкнути",
     "enabled": "Месенджери увімкнено — тепер підключіть акаунти",
     "connect": "Підключити / керувати акаунтами",
-    "connectHint": "Відкриється кабінет Leads Hub у новій вкладці: натисніть «Connect Facebook / Instagram» або «Connect WhatsApp». Потім поверніться сюди й натисніть «Оновити».",
+    "connectHint": "Відкриється кабінет Leads Hub у новій вкладці: натисніть «Connect Facebook / Instagram» або «Connect WhatsApp», а для Telegram вставте токен бота з @BotFather. Потім поверніться сюди й натисніть «Оновити».",
     "popupBlocked": "Браузер заблокував нову вкладку — відкрийте посилання вручну",
     "openLink": "Відкрити кабінет",
     "refresh": "Оновити",
@@ -125,6 +127,7 @@
     "noAccounts": "Акаунти ще не підключено",
     "pages": "Facebook / Instagram",
     "whatsapp": "WhatsApp",
+    "telegramBusiness": "Telegram Business: {{accounts}}",
     "needsReconnect": "Треба перепідключити",
     "reconnectWarning": "Meta відкликала доступ до деяких акаунтів — перепідключіть їх у кабінеті, інакше повідомлення не надходитимуть.",
     "workspaceMissing": "У Leads Hub більше немає робочого простору компанії — увімкніть месенджери ще раз.",
