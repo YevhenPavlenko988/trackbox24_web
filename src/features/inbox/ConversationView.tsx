@@ -39,6 +39,7 @@ export function ConversationView({ id, backTo }: { id: number; backTo: string })
   const [quote, setQuote] = useState<{ conversation: number; message: InboxMessageResponse } | null>(null)
   const quoting = quote?.conversation === id ? quote.message : null
   const feed = useRef<HTMLDivElement>(null)
+  const feedContent = useRef<HTMLDivElement>(null)
   // whether the operator is at the newest message: then a new one, or a resize, keeps them there
   const atBottom = useRef(true)
   const count = query.data?.messages?.length ?? 0
@@ -54,11 +55,13 @@ export function ConversationView({ id, backTo }: { id: number; backTo: string })
   useEffect(() => {
     const el = feed.current
     if (!el) return
-    // the page measures its height after this view first renders, and the reply box grows: stay at the bottom
+    // the page measures its height after this view first renders, the reply box grows, and pictures load after the
+    // first scroll (Telegram's come through the server, later than the rest): stay at the bottom
     const observer = new ResizeObserver(() => {
       if (atBottom.current) el.scrollTop = el.scrollHeight
     })
     observer.observe(el)
+    if (feedContent.current) observer.observe(feedContent.current)
     return () => observer.disconnect()
   }, [loaded])
 
@@ -156,24 +159,26 @@ export function ConversationView({ id, backTo }: { id: number; backTo: string })
           const el = e.currentTarget
           atBottom.current = el.scrollHeight - el.scrollTop - el.clientHeight < 40
         }}
-        className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto bg-muted/30 py-4"
+        className="flex min-h-0 flex-1 flex-col overflow-y-auto bg-muted/30 py-4"
       >
-        {/* a lead is its form: the answers in a card, not repeated as a message */}
-        {c.lead && <LeadFields conversation={c} />}
-        {(c.lead ? (c.messages ?? []).filter((m) => m.direction === 'OUT') : (c.messages ?? [])).map((m) => (
-          <MessageBubble
-            key={m.id}
-            message={m}
-            source={c.source}
-            time={shortTime(m.sentAt)}
-            onResend={canAct ? (messageId) => resend.mutate(messageId, { onError: showApiError }) : undefined}
-            resending={resend.isPending}
-            onReact={canAct && !c.lead ? (messageId, emoji) => react.mutate({ messageId, emoji }, { onError: showApiError }) : undefined}
-            reacting={react.isPending}
-            onQuote={canAct && !c.lead ? (message) => setQuote({ conversation: id, message }) : undefined}
-            read={c.clientReadAt != null && m.sentAt != null && Date.parse(m.sentAt) <= Date.parse(c.clientReadAt)}
-          />
-        ))}
+        <div ref={feedContent} className="flex flex-col gap-3">
+          {/* a lead is its form: the answers in a card, not repeated as a message */}
+          {c.lead && <LeadFields conversation={c} />}
+          {(c.lead ? (c.messages ?? []).filter((m) => m.direction === 'OUT') : (c.messages ?? [])).map((m) => (
+            <MessageBubble
+              key={m.id}
+              message={m}
+              source={c.source}
+              time={shortTime(m.sentAt)}
+              onResend={canAct ? (messageId) => resend.mutate(messageId, { onError: showApiError }) : undefined}
+              resending={resend.isPending}
+              onReact={canAct && !c.lead ? (messageId, emoji) => react.mutate({ messageId, emoji }, { onError: showApiError }) : undefined}
+              reacting={react.isPending}
+              onQuote={canAct && !c.lead ? (message) => setQuote({ conversation: id, message }) : undefined}
+              read={c.clientReadAt != null && m.sentAt != null && Date.parse(m.sentAt) <= Date.parse(c.clientReadAt)}
+            />
+          ))}
+        </div>
       </CardContent>
 
       <div className="shrink-0 border-t p-4">
