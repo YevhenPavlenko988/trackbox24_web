@@ -177,7 +177,9 @@ function ConversationRow({ conversation: c, active, search }: { conversation: Co
     <li>
       <NavLink
         to={`/inbox/${c.id}${search}`}
-        className={cn('flex items-start gap-3 px-3 py-3 transition-colors hover:bg-muted/60', active && 'bg-muted')}
+        className={cn('flex items-start gap-3 px-3 py-3 transition-colors hover:bg-muted/60',
+          // the open one stands out from the page: a tint and a bar of the brand's colour on the left
+          active && 'bg-brand/10 shadow-[inset_3px_0_0_var(--color-brand)] hover:bg-brand/15')}
         data-testid="inbox-row"
       >
         <ClientAvatar conversation={c} />

@@ -255,7 +255,6 @@ function LeadFields({ conversation: c }: { conversation: ConversationResponse })
   )
 }
 
-/** «Оформити переїзд»: the move form, filled from the conversation; or the move already made from it. */
 /** «Оформити посилку» / «Оформити переїзд» — each with its module; once made, a link to it. */
 function MakeActions({ conversation: c }: { conversation: ConversationResponse }) {
   const { t } = useTranslation('inbox')
@@ -277,13 +276,13 @@ function MakeActions({ conversation: c }: { conversation: ConversationResponse }
   return (
     <>
       {parcelsEnabled && (
-        <LinkButton size="sm" variant={canMove ? 'outline' : 'default'} to={`/parcels/new?fromInbox=${c.id}`} data-testid="inbox-make-parcel">
+        <LinkButton size="sm" variant="outline" to={`/parcels/new?fromInbox=${c.id}`} data-testid="inbox-make-parcel">
           <Package />
           {t('conversation.parcel')}
         </LinkButton>
       )}
       {canMove && (
-        <LinkButton size="sm" to={`/moves/new?fromInbox=${c.id}`} data-testid="inbox-make-move">
+        <LinkButton size="sm" variant="outline" to={`/moves/new?fromInbox=${c.id}`} data-testid="inbox-make-move">
           <Boxes />
           {t('conversation.move')}
         </LinkButton>
