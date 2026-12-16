@@ -67,7 +67,7 @@
     "readOnly": "Перегляд без змін"
   },
   "reply": {
-    "placeholder": "Відповідь клієнту… (Ctrl+Enter — надіслати)",
+    "placeholder": "Відповідь клієнту… (Enter — надіслати, ⌘/Ctrl+Enter — новий рядок)",
     "send": "Надіслати",
     "quoting": "Відповідь на",
     "cancelQuote": "Без цитати",
