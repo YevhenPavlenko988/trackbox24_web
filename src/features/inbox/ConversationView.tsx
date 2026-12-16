@@ -1,4 +1,4 @@
-import { ArrowLeft, Boxes, CircleAlert, Package, Phone, Send, X } from 'lucide-react'
+import { ArrowLeft, Boxes, CircleAlert, FileText, Image as ImageIcon, Package, Paperclip, Phone, Send, X } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router'
@@ -19,7 +19,7 @@ import { NotFoundPage } from '@/routes/ErrorPages'
 import { contactTitle, INBOX_STATUSES, quoteText, shortTime } from './inbox'
 import { EmojiPicker } from './EmojiPicker'
 import { InboxStatusBadge, MessageBubble } from './parts'
-import { useAssignConversation, useConversation, useInboxTeam, useReact, useReply, useResend, useSetInboxStatus } from './queries'
+import { useAssignConversation, useConversation, useInboxTeam, useReact, useReply, useReplyWithFile, useResend, useSetInboxStatus } from './queries'
 
 const MAX_REPLY = 1000
 const NOBODY = '__nobody__'
@@ -287,6 +287,15 @@ function MakeActions({ conversation: c }: { conversation: ConversationResponse }
   )
 }
 
+/** Messenger, Instagram and WhatsApp take a file up to 25 MB; a photo is reduced on the server, so it may be bigger. */
+const MAX_FILE_BYTES = 25 * 1024 * 1024
+const FILE_TYPES = 'image/*,video/mp4,video/3gpp,audio/*,.pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.txt,.csv'
+
+function fileSize(bytes: number): string {
+  if (bytes < 1024 * 1024) return `${Math.max(1, Math.round(bytes / 1024))} КБ`
+  return `${(bytes / 1024 / 1024).toFixed(1)} МБ`
+}
+
 function ReplyBox({
   id,
   quoting,
@@ -298,7 +307,11 @@ function ReplyBox({
 }) {
   const { t } = useTranslation('inbox')
   const reply = useReply(id)
+  const replyFile = useReplyWithFile(id)
+  const pending = reply.isPending || replyFile.isPending
   const [text, setText] = useState('')
+  const [file, setFile] = useState<File | null>(null)
+  const picker = useRef<HTMLInputElement>(null)
   const [error, setError] = useState<string>()
   const box = useRef<HTMLTextAreaElement>(null)
   // Where the caret was: the emoji grid takes the focus, the textarea keeps its selection
@@ -328,13 +341,25 @@ function ReplyBox({
     if (el) caret.current = { start: el.selectionStart, end: el.selectionEnd }
   }
 
+  const pickFile = (picked: File | undefined) => {
+    if (!picked) return
+    if (picked.size > MAX_FILE_BYTES) {
+      setError(t('reply.fileTooBig'))
+      return
+    }
+    setError(undefined)
+    setFile(picked)
+  }
+
   const send = async () => {
     const value = text.trim()
-    if (!value || reply.isPending) return
+    if ((!value && !file) || pending) return
     setError(undefined)
     try {
-      await reply.mutateAsync({ text: value, replyToMessageId: quoting?.id })
+      if (file) await replyFile.mutateAsync({ file, text: value, replyToMessageId: quoting?.id })
+      else await reply.mutateAsync({ text: value, replyToMessageId: quoting?.id })
       setText('')
+      setFile(null)
       onClearQuote()
     } catch (e) {
       // Leads Hub's refusal (the 24-hour window of Meta and the like) stays in sight above the box
@@ -365,8 +390,39 @@ function ReplyBox({
           </Button>
         </div>
       )}
+      {file && (
+        <div className="flex items-center gap-2 rounded-md border bg-muted px-2.5 py-1.5 text-sm" data-testid="reply-file">
+          {file.type.startsWith('image/') ? <ImageIcon className="size-4 shrink-0" /> : <FileText className="size-4 shrink-0" />}
+          <span className="min-w-0 flex-1 truncate">{file.name}</span>
+          <span className="shrink-0 text-xs text-muted-foreground">{fileSize(file.size)}</span>
+          {replyFile.isPending ? (
+            <span className="shrink-0 text-xs text-muted-foreground">{t('reply.uploading')}</span>
+          ) : (
+            <Button type="button" size="icon-xs" variant="ghost" aria-label={t('reply.removeFile')} title={t('reply.removeFile')} onClick={() => setFile(null)}>
+              <X />
+            </Button>
+          )}
+        </div>
+      )}
+      <input
+        ref={picker}
+        type="file"
+        className="hidden"
+        accept={FILE_TYPES}
+        onChange={(e) => {
+          pickFile(e.target.files?.[0])
+          e.target.value = ''
+        }}
+      />
       <Textarea
         ref={box}
+        onPaste={(e) => {
+          const pasted = e.clipboardData.files[0]
+          if (pasted) {
+            e.preventDefault()
+            pickFile(pasted)
+          }
+        }}
         value={text}
         onSelect={rememberCaret}
         onBlur={rememberCaret}
@@ -387,10 +443,13 @@ function ReplyBox({
       />
       <div className="flex items-center justify-between gap-2">
         <div className="flex items-center gap-2">
-          <EmojiPicker onPick={insertEmoji} disabled={reply.isPending} />
+          <EmojiPicker onPick={insertEmoji} disabled={pending} />
+          <Button type="button" size="icon-sm" variant="ghost" aria-label={t('reply.attach')} title={t('reply.attach')} disabled={pending} onClick={() => picker.current?.click()}>
+            <Paperclip />
+          </Button>
           <span className="text-xs text-muted-foreground">{t('reply.limit', { count: text.length })}</span>
         </div>
-        <Button type="button" onClick={() => void send()} disabled={!text.trim() || reply.isPending}>
+        <Button type="button" onClick={() => void send()} disabled={(!text.trim() && !file) || pending}>
           <Send />
           {t('reply.send')}
         </Button>
