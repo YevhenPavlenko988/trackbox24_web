@@ -27,12 +27,12 @@ export function ClientAvatar({ conversation: c, className }: Props) {
           onError={() => setBroken(url)}
         />
       ) : (
-        <span className="inline-flex size-full items-center justify-center rounded-full bg-muted text-sm font-medium text-muted-foreground">
+        <span className="inline-flex size-full items-center justify-center rounded-full bg-muted text-xs font-medium text-muted-foreground">
           {initials || <User className="size-1/2" />}
         </span>
       )}
       {c.channel && (
-        <ChannelIcon channel={c.channel} className="absolute -right-0.5 -bottom-0.5 size-4.5 text-[7px] ring-2 ring-card" />
+        <ChannelIcon channel={c.channel} className="absolute -right-1 -bottom-1 size-4.5 text-[7px] ring-2 ring-card" />
       )}
     </span>
   )
