@@ -68,7 +68,19 @@
     "moveLinked": "Переїзд {{code}}",
     "parcel": "Оформити посилку",
     "parcelLinked": "Посилка {{code}}",
-    "readOnly": "Перегляд без змін"
+    "readOnly": "Перегляд без змін",
+    "edit": "Редагувати",
+    "delete": "Видалити",
+    "edited": "змінено",
+    "deleted": "видалено",
+    "deletedHint": "Клієнт цього вже не бачить",
+    "save": "Зберегти",
+    "cancelEdit": "Скасувати",
+    "editHint": "Enter — зберегти, Esc — скасувати",
+    "deleteTitle": "Видалити повідомлення?",
+    "deleteDescription": "Воно зникне й у клієнта в Telegram. Тут лишиться з позначкою «видалено».",
+    "deleted_toast": "Повідомлення видалено",
+    "edited_toast": "Повідомлення змінено"
   },
   "reply": {
     "placeholder": "Відповідь клієнту… (Enter — надіслати, ⌘/Ctrl+Enter — новий рядок)",

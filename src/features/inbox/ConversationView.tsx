@@ -1,7 +1,9 @@
 import { ArrowLeft, Boxes, CircleAlert, FileText, Image as ImageIcon, Package, Paperclip, Phone, Send, X } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
+import { toast } from 'sonner'
 import { Link } from 'react-router'
+import { ConfirmDialog } from '@/components/common/ConfirmDialog'
 import { LinkButton } from '@/components/common/LinkButton'
 import { Alert, AlertDescription } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
@@ -19,7 +21,7 @@ import { ClientAvatar } from './ClientAvatar'
 import { contactTitle, INBOX_STATUSES, quoteText, shortTime } from './inbox'
 import { EmojiPicker } from './EmojiPicker'
 import { InboxStatusBadge, MessageBubble } from './parts'
-import { useAssignConversation, useConversation, useInboxTeam, useReact, useReply, useReplyWithFile, useResend, useSetInboxStatus } from './queries'
+import { useAssignConversation, useConversation, useDeleteReply, useEditReply, useInboxTeam, useReact, useReply, useReplyWithFile, useResend, useSetInboxStatus } from './queries'
 
 const MAX_REPLY = 1000
 const NOBODY = '__nobody__'
@@ -35,6 +37,10 @@ export function ConversationView({ id, backTo }: { id: number; backTo: string })
   const assign = useAssignConversation(id)
   const resend = useResend(id)
   const react = useReact(id)
+  const editReply = useEditReply(id)
+  const deleteReply = useDeleteReply(id)
+  // our reply the operator asked to delete: confirmed in a dialog
+  const [deleting, setDeleting] = useState<InboxMessageResponse | null>(null)
   // the client's message the next reply quotes; kept with its conversation, so another one starts without
   const [quote, setQuote] = useState<{ conversation: number; message: InboxMessageResponse } | null>(null)
   const quoting = quote?.conversation === id ? quote.message : null
@@ -176,6 +182,19 @@ export function ConversationView({ id, backTo }: { id: number; backTo: string })
               reacting={react.isPending}
               onQuote={canAct && !c.lead ? (message) => setQuote({ conversation: id, message }) : undefined}
               read={c.clientReadAt != null && m.sentAt != null && Date.parse(m.sentAt) <= Date.parse(c.clientReadAt)}
+              onEdit={
+                canAct
+                  ? (messageId, text) =>
+                      editReply.mutateAsync({ messageId, text }).then(
+                        () => toast.success(t('inbox:conversation.edited_toast')),
+                        (e: unknown) => {
+                          showApiError(e)
+                          throw e
+                        },
+                      )
+                  : undefined
+              }
+              onDelete={canAct ? setDeleting : undefined}
             />
           ))}
         </div>
@@ -198,6 +217,25 @@ export function ConversationView({ id, backTo }: { id: number; backTo: string })
           <p className="text-sm text-muted-foreground">{t('inbox:conversation.readOnly')}</p>
         )}
       </div>
+      <ConfirmDialog
+        open={deleting != null}
+        onOpenChange={(open) => !open && setDeleting(null)}
+        title={t('inbox:conversation.deleteTitle')}
+        description={t('inbox:conversation.deleteDescription')}
+        confirmLabel={t('inbox:conversation.delete')}
+        destructive
+        pending={deleteReply.isPending}
+        onConfirm={() =>
+          deleting?.id != null &&
+          deleteReply.mutate(deleting.id, {
+            onSuccess: () => {
+              setDeleting(null)
+              toast.success(t('inbox:conversation.deleted_toast'))
+            },
+            onError: showApiError,
+          })
+        }
+      />
     </Card>
   )
 }

@@ -142,6 +142,24 @@ export function useReact(id: number) {
   })
 }
 
+/** Our Telegram reply: new text, or deleted for the client too. */
+export function useEditReply(id: number) {
+  const invalidate = useInvalidateConversation(id)
+  return useMutation({
+    mutationFn: ({ messageId, text }: { messageId: number; text: string }) =>
+      unwrap(api.PUT('/api/inbox/messages/{messageId}/text', { params: { path: { messageId } }, body: { text } })),
+    onSuccess: invalidate,
+  })
+}
+
+export function useDeleteReply(id: number) {
+  const invalidate = useInvalidateConversation(id)
+  return useMutation({
+    mutationFn: (messageId: number) => unwrap(api.DELETE('/api/inbox/messages/{messageId}', { params: { path: { messageId } } })),
+    onSuccess: invalidate,
+  })
+}
+
 export function useSetInboxStatus(id: number) {
   const invalidate = useInvalidateConversation(id)
   return useMutation({
