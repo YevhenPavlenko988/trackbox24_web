@@ -435,10 +435,22 @@ function ReplyBox({
           caret.current = { start: e.target.selectionStart, end: e.target.selectionEnd }
         }}
         onKeyDown={(e) => {
-          if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) {
+          // Enter sends; Cmd/Ctrl+Enter (and Shift+Enter) start a new line. Not while an input method is composing a word.
+          if (e.key !== 'Enter' || e.nativeEvent.isComposing) return
+          if (e.metaKey || e.ctrlKey) {
             e.preventDefault()
-            void send()
+            const el = e.currentTarget
+            const { selectionStart: start, selectionEnd: end } = el
+            if (text.length - (end - start) + 1 > MAX_REPLY) return
+            const next = text.slice(0, start) + '\n' + text.slice(end)
+            setText(next)
+            caret.current = { start: start + 1, end: start + 1 }
+            requestAnimationFrame(() => el.setSelectionRange(start + 1, start + 1))
+            return
           }
+          if (e.shiftKey || e.altKey) return
+          e.preventDefault()
+          void send()
         }}
       />
       <div className="flex items-center justify-between gap-2">
