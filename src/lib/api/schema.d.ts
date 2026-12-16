@@ -6494,6 +6494,8 @@ export interface components {
             contactUsername?: string;
             contactPhone?: string;
             contactEmail?: string;
+            /** @description Фото клієнта (Instagram, Messenger, Telegram); немає — показуйте ініціали */
+            contactAvatarUrl?: string;
             /** @description Сторінка, Instagram чи номер WhatsApp компанії, куди написали */
             accountName?: string;
             /** @enum {string} */
@@ -34620,6 +34622,8 @@ export interface operations {
             query?: {
                 /** @description NEW, IN_PROGRESS, DONE, REJECTED */
                 status?: ("NEW" | "IN_PROGRESS" | "DONE" | "REJECTED")[];
+                /** @description Джерела: INSTAGRAM, FACEBOOK, WHATSAPP, TELEGRAM; без — усі */
+                channel?: ("TELEGRAM" | "VIBER" | "WHATSAPP" | "INSTAGRAM" | "FACEBOOK" | "TIKTOK" | "WEBSITE" | "PHONE_CALL" | "REFERRAL" | "OTHER")[];
                 mine?: boolean;
                 unreadFirst?: boolean;
                 /** @description Zero-based page index (0..N) */

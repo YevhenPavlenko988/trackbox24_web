@@ -1,6 +1,6 @@
 import { cn } from 'cn'
 import { Inbox, MessagesSquare, Settings } from 'lucide-react'
-import { useLayoutEffect, useRef, useState } from 'react'
+import { type ReactNode, useLayoutEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { NavLink, useLocation, useParams } from 'react-router'
 import { Pagination } from '@/components/common/Pagination'
@@ -14,7 +14,8 @@ import { useCurrentCompany } from '@/features/companies/queries'
 import { PushToggle } from '@/features/push/PushToggle'
 import { ChannelIcon } from '@/features/channels/channel'
 import { useListParams } from '@/hooks/use-list-params'
-import type { ConversationResponse, InboxStatus } from '@/lib/api/types'
+import type { Channel, ConversationResponse, InboxStatus } from '@/lib/api/types'
+import { ClientAvatar } from './ClientAvatar'
 import { ConversationView } from './ConversationView'
 import { ACTIVE_STATUSES, contactTitle, shortTime } from './inbox'
 import { InboxStatusBadge } from './parts'
@@ -34,11 +35,12 @@ export function InboxPage() {
   const { page, size, get, set, setPage, setSize } = useListParams({ size: 30 })
   const filter = (get('filter') as Filter | undefined) ?? 'active'
   const unreadFirst = get('newest') !== '1'
+  const source = INBOX_CHANNELS.find((ch) => ch === get('source'))
 
   const statuses: InboxStatus[] | undefined =
     filter === 'active' ? ACTIVE_STATUSES : filter === 'all' || filter === 'mine' ? undefined : [filter]
   const moduleOn = company.data?.messengersEnabled === true
-  const list = useConversations({ status: statuses, mine: filter === 'mine', unreadFirst, page, size }, moduleOn)
+  const list = useConversations({ status: statuses, channel: source ? [source] : undefined, mine: filter === 'mine', unreadFirst, page, size }, moduleOn)
   const { search } = useLocation()
   const [fill, height] = useFillViewport<HTMLDivElement>()
 
@@ -89,6 +91,17 @@ export function InboxPage() {
               {t('inbox:filters.unreadFirst')}
             </label>
           </div>
+          <div className="flex flex-wrap gap-1.5" role="group" aria-label={t('inbox:filters.source')} data-testid="inbox-source-filter">
+            <SourceChip active={!source} onClick={() => set({ source: undefined })}>
+              {t('inbox:filters.allSources')}
+            </SourceChip>
+            {INBOX_CHANNELS.map((ch) => (
+              <SourceChip key={ch} active={source === ch} onClick={() => set({ source: source === ch ? undefined : ch })}>
+                <ChannelIcon channel={ch} className="size-4 text-[7px]" />
+                {t(`common:channel.${ch}`)}
+              </SourceChip>
+            ))}
+          </div>
           {list.isPending ? (
             <div className="flex flex-col gap-2">
               {Array.from({ length: 5 }, (_, i) => (
@@ -124,6 +137,25 @@ export function InboxPage() {
   )
 }
 
+/** The messengers «Вхідні» receives from (Facebook: Messenger and its lead forms). */
+const INBOX_CHANNELS: Channel[] = ['INSTAGRAM', 'FACEBOOK', 'WHATSAPP', 'TELEGRAM']
+
+function SourceChip({ active, onClick, children }: { active: boolean; onClick: () => void; children: ReactNode }) {
+  return (
+    <button
+      type="button"
+      aria-pressed={active}
+      onClick={onClick}
+      className={cn(
+        'inline-flex h-7 items-center gap-1.5 rounded-full border px-2.5 text-xs font-medium transition-colors focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none',
+        active ? 'border-foreground bg-foreground text-background' : 'bg-card text-muted-foreground hover:bg-muted hover:text-foreground',
+      )}
+    >
+      {children}
+    </button>
+  )
+}
+
 function ConversationRow({ conversation: c, active, search }: { conversation: ConversationResponse; active: boolean; search: string }) {
   const { t } = useTranslation('inbox')
   const unread = (c.unreadCount ?? 0) > 0
@@ -134,7 +166,7 @@ function ConversationRow({ conversation: c, active, search }: { conversation: Co
         className={cn('flex items-start gap-3 px-3 py-3 transition-colors hover:bg-muted/60', active && 'bg-muted')}
         data-testid="inbox-row"
       >
-        {c.channel && <ChannelIcon channel={c.channel} className="mt-0.5 size-7 text-[10px]" />}
+        <ClientAvatar conversation={c} />
         <div className="flex min-w-0 flex-1 flex-col gap-0.5">
           <div className="flex items-center gap-2">
             <span className={cn('truncate', unread ? 'font-semibold' : 'font-medium')}>{contactTitle(c, t('unknownContact'))}</span>

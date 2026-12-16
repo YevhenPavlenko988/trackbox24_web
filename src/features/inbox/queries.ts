@@ -2,7 +2,7 @@ import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tansta
 import { api } from '@/lib/api/client'
 import { normalizePage } from '@/lib/api/page'
 import { unwrap } from '@/lib/api/problem'
-import type { InboxStatus } from '@/lib/api/types'
+import type { Channel, InboxStatus } from '@/lib/api/types'
 import { useInboxLiveConnected } from './live'
 
 export const inboxKeys = {
@@ -14,7 +14,7 @@ export const inboxKeys = {
   draft: (id: number) => ['inbox', 'draft', id] as const,
 }
 
-export type InboxListParams = { status?: InboxStatus[]; mine?: boolean; unreadFirst?: boolean; page?: number; size?: number }
+export type InboxListParams = { status?: InboxStatus[]; channel?: Channel[]; mine?: boolean; unreadFirst?: boolean; page?: number; size?: number }
 
 // While the server's event stream is open, changes arrive by themselves and polling is only a fallback; without it the
 // page asks again every few seconds. Either way it asks at once when the tab comes back.
@@ -30,7 +30,7 @@ export function useConversations(params: InboxListParams, enabled = true) {
       normalizePage(
         await unwrap(
           api.GET('/api/inbox/conversations', {
-            params: { query: { status: params.status, mine: params.mine, unreadFirst: params.unreadFirst, page: params.page, size: params.size } },
+            params: { query: { status: params.status, channel: params.channel, mine: params.mine, unreadFirst: params.unreadFirst, page: params.page, size: params.size } },
           }),
         ),
       ),
