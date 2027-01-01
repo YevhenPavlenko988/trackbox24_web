@@ -22,11 +22,9 @@ import { CURRENCY_SYMBOL, formatDateTime, formatMoney, fromDateTimeLocal, MONEY_
 const KINDS: ExpenseKind[] = ['FUEL', 'TOLL', 'PARKING', 'REPAIR', 'FINE', 'OTHER']
 const PAID_FROM: ExpensePaidFrom[] = ['COLLECTED_CASH', 'OWN', 'COMPANY']
 
-const key = (tripId: number) => ['trips', tripId, 'expenses'] as const
-
 function useExpenses(tripId: number) {
   return useQuery({
-    queryKey: key(tripId),
+    queryKey: tripKeys.expenses(tripId),
     queryFn: () => unwrap(api.GET('/api/trips/{tripId}/expenses', { params: { path: { tripId } } })),
   })
 }
@@ -40,7 +38,7 @@ export function TripExpensesCard({ trip, canEdit }: { trip: TripResponse; canEdi
   const remove = useMutation({
     mutationFn: (id: number) => unwrap(api.DELETE('/api/trips/{tripId}/expenses/{id}', { params: { path: { tripId, id } } })),
     // the list and the trip's history, where the change is written
-    onSuccess: () => Promise.all([queryClient.invalidateQueries({ queryKey: ['trips', tripId] }), queryClient.invalidateQueries({ queryKey: tripKeys.history(tripId) })]),
+    onSuccess: () => Promise.all([queryClient.invalidateQueries({ queryKey: tripKeys.expenses(tripId) }), queryClient.invalidateQueries({ queryKey: tripKeys.history(tripId) })]),
   })
   const [editing, setEditing] = useState<TripExpenseResponse | 'new' | null>(null)
   const [removing, setRemoving] = useState<TripExpenseResponse | null>(null)
@@ -188,7 +186,7 @@ function ExpenseDialog({ trip, expense, onClose }: { trip: TripResponse; expense
           showApiError(err)
         }
       }
-      await Promise.all([queryClient.invalidateQueries({ queryKey: ['trips', tripId] }), queryClient.invalidateQueries({ queryKey: tripKeys.history(tripId) })])
+      await Promise.all([queryClient.invalidateQueries({ queryKey: tripKeys.expenses(tripId) }), queryClient.invalidateQueries({ queryKey: tripKeys.history(tripId) })])
       toast.success(t('common:common.saved'))
       onClose()
     } catch (err) {

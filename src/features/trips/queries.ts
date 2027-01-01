@@ -28,6 +28,8 @@ export const tripKeys = {
   detail: (id: number) => ['trips', 'detail', id] as const,
   parcels: (id: number) => ['trips', 'detail', id, 'parcels'] as const,
   history: (id: number) => ['trips', 'detail', id, 'history'] as const,
+  // under the trip's detail, so a deleted trip's open page does not ask for them again (404)
+  expenses: (id: number) => ['trips', 'detail', id, 'expenses'] as const,
   deleted: (params: PageParams) => ['trips', 'deleted', params] as const,
 }
 
